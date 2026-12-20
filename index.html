@@ -111,10 +111,10 @@ textarea.wish:focus{border-color:var(--ink)}
 .lock svg{width:14px;height:14px}
 .selects{display:flex;justify-content:space-between;gap:8px}
 .selects .motivo{gap:6px;font-size:13px}
-.selects select{padding:0 30px 0 12px;background-position:right 12px center;font-size:14px;max-width:132px}
+.selects select,.selects .selbtn{padding:0 30px 0 12px;background-position:right 12px center;font-size:14px;max-width:132px}
 .motivo[hidden]{display:none}
 .motivo{position:relative;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
-.motivo select{appearance:none;-webkit-appearance:none;height:40px;padding:0 40px 0 16px;border-radius:99px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1a17' stroke-width='1.6'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 16px center/14px;font-size:14px;font-weight:500;color:var(--ink);outline:none}
+.motivo select,.motivo .selbtn{appearance:none;-webkit-appearance:none;height:40px;padding:0 40px 0 16px;border-radius:99px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1a17' stroke-width='1.6'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 16px center/14px;font-size:14px;font-weight:500;color:var(--ink);outline:none}
 
 /* Botón de mantener pulsado */
 .hold{position:relative;width:88px;height:88px;border-radius:50%;align-self:center;display:grid;place-items:center;background:var(--ink);color:#fff;touch-action:none;transition:scale .35s var(--e-back)}
@@ -159,6 +159,8 @@ textarea.field{height:96px;padding:16px;resize:none;line-height:1.4}
 .opt[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink);background:var(--surface)}
 .opt b{display:block;font-size:16px;font-weight:600}
 .opt span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.selbtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.diafila{display:flex;gap:8px}.diafila .field{flex:1;min-width:0;height:48px}.diafila .btn{width:auto;height:48px;flex:none}
 .fechabox{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border-radius:14px;background:#faf8f5}
 .fechabox div{display:flex;flex-direction:column;gap:4px}.fechabox b{font-size:16px}.fechabox span{font-size:13px;color:var(--muted)}
 .fechabox .link{padding:0}
@@ -711,8 +713,7 @@ function paso2() {
             <select id="mot">${Object.entries(MOTIVOS).map(([k, t]) => `<option value="${k}" ${nueva.motivo === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
           </label>
           <label class="motivo" id="lfec" ${nueva.motivo === 'memoria' ? 'hidden' : ''}>Fecha
-            <select id="fec"></select>
-            <input type="date" id="fdia" class="sr" min="${manana()}" tabindex="-1" aria-hidden="true">
+            <button type="button" class="selbtn" id="fec">${nueva.fecha ? fechaCorta(nueva.fecha) : 'Sin fecha'}</button>
           </label>
         </div>
         <button class="btn" id="ok" ${nueva.deseo.trim() ? '' : 'disabled'}>Continuar</button>
@@ -720,20 +721,10 @@ function paso2() {
     </main>`, { fade: true });
   const ta = $('#deseo');
   ta.oninput = () => { nueva.deseo = ta.value.slice(0, 280); $('#cnt').textContent = `${nueva.deseo.length}/280`; $('#ok').disabled = !nueva.deseo.trim(); };
-  const fec = $('#fec'), fdia = $('#fdia');
-  const opciones = () => {
-    const at = atajosFecha(), propia = nueva.fecha && !at.some(a => a[0] === nueva.fecha);
-    fec.innerHTML = [['', 'Sin fecha'], ...at, ...(propia ? [[nueva.fecha, fechaTxt(nueva.fecha)]] : []), ['otra', 'Elegir día…']]
-      .map(([k, t]) => `<option value="${k}" ${k === (nueva.fecha || '') ? 'selected' : ''}>${t}</option>`).join('');
-  };
-  opciones();
-  fec.onchange = () => {
-    if (fec.value !== 'otra') { nueva.fecha = fec.value; return; }
-    fec.value = nueva.fecha || '';
-    try { fdia.showPicker(); } catch { fdia.focus(); fdia.click(); }
-  };
-  fdia.onchange = () => { if (fdia.value && fdia.value > iso(new Date())) { nueva.fecha = fdia.value; opciones(); } };
-  $('#mot').onchange = e => { nueva.motivo = e.target.value; const m = nueva.motivo === 'memoria'; $('#lfec').hidden = m; if (m) { nueva.fecha = ''; opciones(); } };
+  const fec = $('#fec');
+  fec.onclick = () => elegirFecha({ titulo: '¿Para cuándo es tu deseo?', actual: nueva.fecha, sinFecha: true,
+    onElegir: f => { nueva.fecha = f; fec.textContent = f ? fechaCorta(f) : 'Sin fecha'; cerrarTodo(); } });
+  $('#mot').onchange = e => { nueva.motivo = e.target.value; const m = nueva.motivo === 'memoria'; $('#lfec').hidden = m; if (m) { nueva.fecha = ''; fec.textContent = 'Sin fecha'; } };
   $('#atras').onclick = paso1;
   $('#ok').onclick = paso3;
   setTimeout(() => ta.focus({ preventScroll: true }), 350);
@@ -798,6 +789,7 @@ function atajosFecha() {
   let nv = new Date(h.getFullYear(), 11, 31); if (iso(nv) <= iso(h)) nv = new Date(h.getFullYear() + 1, 11, 31);
   return [[iso(nv), 'Nochevieja'], [mas(1), 'Dentro de un mes'], [mas(3), 'Dentro de tres meses'], [mas(12), 'Dentro de un año']];
 }
+const fechaCorta = f => new Date(f + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
 const manana = () => { const d = new Date(); d.setDate(d.getDate() + 1); return iso(d); };
 function calendario(v, token) {
   const f = v.fecha_deseo, d2 = new Date(f + 'T12:00'); d2.setDate(d2.getDate() + 1);
@@ -925,23 +917,30 @@ function hojaLlego(v, token) {
 }
 /* Elegir o cambiar la fecha del deseo */
 function hojaFecha(v, token, titulo, reencender) {
+  elegirFecha({ titulo, actual: v.fecha_deseo, sinFecha: !!v.fecha_deseo && !reencender, onElegir: async f => {
+    try {
+      const r = await rpc('fecha_deseo', { p_slug: v.slug, p_token: token, p_fecha: f || null });
+      Object.assign(v, r); cerrarTodo(); vib(15);
+      scene3d.set('altar', escena(v)); vistaDueno(v, token);
+      toast(f ? `Fecha: ${fechaTxt(f)}` : 'Sin fecha');
+    } catch { toast('No se ha podido guardar.'); }
+  } });
+}
+/* Selector de fecha en hoja: atajos de un toque + un campo de fecha nativo visible
+   (se abre al tocarlo, sin depender de showPicker, que en iPhone falla a menudo) */
+function elegirFecha({ titulo, actual, sinFecha, onElegir }) {
+  const at = atajosFecha();
   abrirHoja(`<h2>${titulo}</h2>
-    <div class="opts">${atajosFecha().map(([f, t]) => `<button class="opt" data-f="${f}"><div><b>${t}</b><span>${fechaTxt(f)}</span></div></button>`).join('')}
-      <label class="opt" style="cursor:pointer"><div><b>Elegir día</b><span>Cualquier fecha</span></div><input type="date" id="fd" class="sr" min="${manana()}"></label>
-      ${v.fecha_deseo && !reencender ? '<button class="opt" data-f=""><div><b>Sin fecha</b><span>Arderá mientras tú quieras</span></div></button>' : ''}
-    </div>`, b => {
-    const fd = $('#fd', b);
-    fd.parentElement.onclick = e => { if (e.target !== fd) { try { fd.showPicker(); } catch { fd.focus(); } } };
-    const guardar = async f => {
-      try {
-        const r = await rpc('fecha_deseo', { p_slug: v.slug, p_token: token, p_fecha: f || null });
-        Object.assign(v, r); cerrarTodo(); vib(15);
-        scene3d.set('altar', escena(v)); vistaDueno(v, token);
-        toast(f ? `Fecha: ${fechaTxt(f)}` : 'Sin fecha');
-      } catch { toast('No se ha podido guardar.'); }
-    };
-    b.querySelectorAll('[data-f]').forEach(o => o.onclick = () => guardar(o.dataset.f));
-    fd.onchange = () => fd.value > iso(new Date()) && guardar(fd.value);
+    <div class="opts">${at.map(([f, t]) => `<button class="opt" data-f="${f}" aria-checked="${f === actual}" role="radio"><div><b>${t}</b><span>${fechaTxt(f)}</span></div></button>`).join('')}
+      ${sinFecha ? `<button class="opt" data-f="" aria-checked="${!actual}" role="radio"><div><b>Sin fecha</b><span>Arderá mientras tú quieras</span></div></button>` : ''}
+    </div>
+    <p class="hint">O elige otro día</p>
+    <div class="diafila"><input type="date" id="fd" class="field" min="${manana()}" value="${actual && !at.some(a => a[0] === actual) ? actual : ''}" aria-label="Otro día"><button class="btn" id="usar" ${actual && !at.some(a => a[0] === actual) ? '' : 'disabled'}>Elegir</button></div>`, b => {
+    b.querySelectorAll('[data-f]').forEach(o => o.onclick = () => onElegir(o.dataset.f));
+    const fd = $('#fd', b), usar = $('#usar', b);
+    const ok = () => !!fd.value && fd.value > iso(new Date());
+    fd.oninput = fd.onchange = () => usar.disabled = !ok();
+    usar.onclick = () => ok() && onElegir(fd.value);
   });
 }
 /* Deseo cumplido: la vela se vuelve dorada y se invita a compartirlo */
