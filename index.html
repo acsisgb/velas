@@ -37,7 +37,7 @@ a{color:inherit;text-decoration:none}
 
 /* Capa de interfaz: ocupa exactamente la pantalla, sin scroll */
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;max-width:560px;margin:0 auto}
-#ui > *{pointer-events:auto}
+#ui > .bar{pointer-events:auto}
 .bar{flex:none;height:calc(64px + var(--safe-t));padding:var(--safe-t) 16px 0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
 .brand{font-family:var(--serif);font-size:26px;letter-spacing:-.01em;grid-column:1/3}
 .icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;transition:background .2s,scale .35s var(--e-back)}
@@ -49,6 +49,9 @@ a{color:inherit;text-decoration:none}
 
 .screen{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 24px calc(24px + var(--safe-b));pointer-events:none}
 .screen > *{pointer-events:auto}
+.screen > .space{pointer-events:none}
+.head{pointer-events:none!important}
+.head a,.head button{pointer-events:auto}
 .head{flex:none;text-align:center;padding-top:8px;display:flex;flex-direction:column;gap:8px}
 .space{flex:1;min-height:0;pointer-events:none}
 .foot{flex:none;display:flex;flex-direction:column;gap:16px;align-items:stretch}
