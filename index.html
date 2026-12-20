@@ -759,11 +759,11 @@ function vistaVisitante(v) {
   const ya = apoyadas().includes(v.slug);
   pintar(`${bar()}
     <main class="screen view">
-      <div class="head"><p class="kicker">${v.autor ? 'La vela de ' + esc(v.autor) : MOTIVOS[v.motivo]}</p><h1>${esc(v.dedicatoria || 'Acompaña esta vela')}</h1></div>
+      <div class="head"><p class="kicker">${v.autor ? 'La vela de ' + esc(v.autor) : MOTIVOS[v.motivo]}</p><h1>${esc(v.dedicatoria || NOMBRE[v.tipo] || 'Una vela')}</h1></div>
       <div class="space"></div>
       <div class="foot" id="pie">
         <p class="count" id="cnt">${textoApoyos(v)}</p>
-        ${ya ? pieApoyado() : `<button class="btn" id="velo">Velo por ti</button>`}
+        ${ya ? pieApoyado() : `<button class="btn" id="velo">Acompaña esta vela</button>`}
         <button class="link" id="denunciar" style="padding:0;font-size:12px;color:var(--muted)">Denunciar</button>
       </div>
     </main>`);
@@ -931,7 +931,7 @@ async function descubrir() {
       <h1><a href="#/v/${v.slug}">${esc(v.dedicatoria || NOMBRE[v.tipo] || 'Una vela')}</a></h1></div>`;
     $('#df').innerHTML = `<p class="count ${anim}" id="cnt">${textoApoyos(v)}</p>
       ${ya ? `<button class="btn ghost" id="sig">${i < rows.length - 1 ? 'Siguiente vela' : 'Has visto todas'}</button>`
-           : `<button class="btn" id="velo">Velo por ti</button>`}
+           : `<button class="btn" id="velo">Acompaña esta vela</button>`}
       ${i === 0 ? `<div class="swipe">${ICON.up}Desliza para ver más</div>` : ''}`;
     $('#sig') && ($('#sig').onclick = () => i < rows.length - 1 ? ir(1) : (location.hash = '#/encender'));
     $('#velo') && ($('#velo').onclick = async () => {
