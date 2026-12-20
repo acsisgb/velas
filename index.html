@@ -37,7 +37,7 @@ a{color:inherit;text-decoration:none}
 
 /* Capa de interfaz: ocupa exactamente la pantalla, sin scroll */
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;max-width:560px;margin:0 auto}
-#ui > .bar{pointer-events:auto}
+#ui .bar{pointer-events:auto}
 .bar{flex:none;height:calc(64px + var(--safe-t));padding:var(--safe-t) 16px 0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
 .brand{font-family:var(--serif);font-size:26px;letter-spacing:-.01em;grid-column:1/3}
 .icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;transition:background .2s,scale .35s var(--e-back)}
@@ -71,6 +71,8 @@ h1 em{color:var(--gold)}
 .btn:disabled{opacity:.3;cursor:default}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
 .btn svg{width:22px;height:22px;flex:none}
+.btn.sm{height:48px;font-size:15px;font-weight:500}
+.pair{display:flex;flex-direction:column;gap:8px}
 .row{display:flex;gap:8px}
 .row > *{flex:1}
 .link{font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;padding:8px;align-self:center}
@@ -610,7 +612,10 @@ function portada() {
       <div class="space"></div>
       <div class="foot">
         <p class="count" id="hoy">&nbsp;</p>
-        <a class="btn" href="#/encender">Enciende tu vela</a>
+        <div class="pair">
+          <a class="btn" href="#/encender">Enciende tu vela</a>
+          <a class="btn ghost sm" href="#/velas">Acompaña una vela</a>
+        </div>
       </div>
     </main></div>`);
   const cargar = async () => { try { const c = await rpc('contador'); $('#hoy') && ($('#hoy').innerHTML = c.total ? `<b>${num(c.total)}</b> velas encendidas` : 'Tu deseo es solo tuyo'); } catch { $('#hoy') && ($('#hoy').textContent = 'Tu deseo es solo tuyo'); } };
