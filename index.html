@@ -117,12 +117,23 @@ textarea.wish:focus{border-color:var(--ink)}
 .motivo select,.motivo .selbtn{appearance:none;-webkit-appearance:none;height:40px;padding:0 40px 0 16px;border-radius:99px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1a17' stroke-width='1.6'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 16px center/14px;font-size:14px;font-weight:500;color:var(--ink);outline:none}
 
 /* Botón de mantener pulsado */
-.hold{position:relative;width:88px;height:88px;border-radius:50%;align-self:center;display:grid;place-items:center;background:var(--ink);color:#fff;touch-action:none;transition:scale .35s var(--e-back)}
-.hold svg.flame{width:26px;height:40px}
-.hold .ring{position:absolute;inset:-8px;width:104px;height:104px;pointer-events:none}
+.holdzone{flex:1;min-height:0;display:grid;place-items:center;pointer-events:none}
+.hold{pointer-events:auto;position:relative;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 12px 40px #1c1a171a;color:var(--gold);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:scale .35s var(--e-back),background .3s,box-shadow .3s}
+.hold svg.flame{width:30px;height:46px;transition:scale .3s var(--e-back)}
+.hold .ring{position:absolute;inset:-12px;width:136px;height:136px;pointer-events:none}
 .hold .ring .p{transition:stroke-dashoffset .25s linear}
-.hold.on{scale:.94}
+.hold.on{scale:.94;background:rgba(255,247,232,.85);box-shadow:0 0 0 6px #a8741a14,0 12px 40px #a8741a33}
+.hold.on svg.flame{scale:1.12}
 .hold.on .ring .p{transition:stroke-dashoffset 1s linear;stroke-dashoffset:0!important}
+.hold.demo .ring .p{animation:demoRing 2.4s linear infinite}
+@keyframes demoRing{0%,22%{stroke-dashoffset:302}72%{stroke-dashoffset:0}86%{stroke-dashoffset:0}100%{stroke-dashoffset:302}}
+.tutohold{position:fixed;z-index:15;pointer-events:none;opacity:0;transition:opacity .4s var(--e-out)}
+.tutohold.on{opacity:1}
+.tutohold .mano{position:absolute;left:0;top:0;width:48px;height:48px;color:var(--ink);filter:drop-shadow(0 4px 10px #fff)}
+.tutohold .mano svg{width:48px;height:48px}
+.tutohold .mano{animation:press 2.4s var(--e-io) infinite;transform-origin:30% 10%}
+@keyframes press{0%{translate:28px 44px;opacity:0}14%{translate:0 0;opacity:1;scale:1}22%{scale:.86}72%{scale:.86}84%{scale:1;opacity:1}100%{translate:28px 44px;opacity:0}}
+.tutohold p{position:absolute;left:50%;translate:-50% 0;white-space:nowrap;font-size:15px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.9);padding:8px 16px;border-radius:99px}
 
 /* Acciones del dueño */
 .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -734,14 +745,13 @@ function paso3() {
   pintar(`${bar('back', dots(3))}
     <main class="screen view">
       <div class="head"><h1 id="tit">Enciéndela</h1><p class="sub" id="sub">Mantén pulsado un segundo</p></div>
-      <div class="space"></div>
-      <div class="foot">
+      <div class="holdzone">
         <button class="hold" id="hold" aria-label="Mantén pulsado para encender la vela">
-          <svg class="ring" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="48" fill="none" stroke="var(--line)" stroke-width="2"/><circle class="p" cx="52" cy="52" r="48" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round" stroke-dasharray="302" stroke-dashoffset="302" transform="rotate(-90 52 52)"/></svg>
+          <svg class="ring" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="48" fill="none" stroke="rgba(28,26,23,.14)" stroke-width="3"/><circle class="p" cx="52" cy="52" r="48" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="302" stroke-dashoffset="302" transform="rotate(-90 52 52)"/></svg>
           ${ICON.flame}
         </button>
-        <p class="note" id="est">&nbsp;</p>
       </div>
+      <div class="foot"><p class="note" id="est">&nbsp;</p></div>
     </main>`);
   const hold = $('#hold'); let t = null, hecho = false;
   const start = e => { if (hecho) return; e.preventDefault(); hold.classList.add('on'); vib(10); t = setTimeout(prender, 1000); };
@@ -751,6 +761,7 @@ function paso3() {
   hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
   hold.addEventListener('keyup', stop);
   $('#atras').onclick = paso2;
+  if (!store.get('tutoHold', false)) setTimeout(() => location.hash.startsWith('#/encender') && !hecho && tutorialHold(hold), 700);
   async function prender() {
     hecho = true; vib(30); scene3d.ignite(0);
     hold.style.visibility = 'hidden';
@@ -1033,6 +1044,21 @@ function tutorial() {
     setTimeout(() => fin(), 5800)];
   function fin() { pasos.forEach(clearTimeout); t.classList.remove('on'); setTimeout(() => t.remove(), 400); removeEventListener('pointerdown', fin); removeEventListener('hashchange', fin); }
   addEventListener('pointerdown', fin); addEventListener('hashchange', fin);
+}
+
+/* Mini tutorial «mantén para encender»: una mano pulsa el botón y el aro se llena; solo la primera vez */
+function tutorialHold(hold) {
+  store.set('tutoHold', true);
+  const r = hold.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const t = document.createElement('div'); t.className = 'tutohold';
+  t.style.left = cx - 14 + 'px'; t.style.top = cy - 6 + 'px';
+  t.innerHTML = `<div class="mano"><svg viewBox="0 0 24 24" fill="#fff" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.9-2.6L4.2 15a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg></div>
+    <p style="top:${r.height / 2 + 72}px;left:14px">Mantén pulsado para encender</p>`;
+  document.body.append(t); hold.classList.add('demo');
+  requestAnimationFrame(() => t.classList.add('on'));
+  const fin = () => { clearTimeout(tm); hold.classList.remove('demo'); t.classList.remove('on'); setTimeout(() => t.remove(), 400); removeEventListener('pointerdown', fin, true); removeEventListener('hashchange', fin); };
+  const tm = setTimeout(fin, 4800);
+  addEventListener('pointerdown', fin, true); addEventListener('hashchange', fin);
 }
 
 /* ---------- DESCUBRIR: una vela tras otra, deslizando ---------- */
