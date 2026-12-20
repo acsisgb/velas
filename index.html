@@ -34,6 +34,13 @@ a{color:inherit;text-decoration:none}
 /* Escena 3D a pantalla completa, detrás de todo */
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .6s var(--e-out)}
 #gl.fade{opacity:0}
+#gl.swap{opacity:0;transition:opacity .16s ease}
+.in-up{animation:inUp .45s var(--e-out) both}.in-down{animation:inDown .45s var(--e-out) both}
+@keyframes inUp{from{opacity:0;translate:0 32px}}@keyframes inDown{from{opacity:0;translate:0 -32px}}
+.swipe{display:flex;flex-direction:column;align-items:center;gap:0;font-size:13px;color:var(--muted);pointer-events:none}
+.swipe svg{width:20px;height:20px;animation:nudge 1.6s var(--e-io) infinite}
+@keyframes nudge{50%{translate:0 -6px}}
+.pos{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* Capa de interfaz: ocupa exactamente la pantalla, sin scroll */
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;max-width:560px;margin:0 auto}
@@ -229,6 +236,7 @@ const ICON = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>',
+  up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
   next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>',
   lock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 8.5L12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
@@ -535,6 +543,7 @@ function abrirMenu() {
     <nav>
       <a href="#/">Inicio</a>
       <a href="#/encender">Encender una vela</a>
+      <a href="#/descubrir">Acompañar velas</a>
       <a href="#/velas">Velas encendidas</a>
       <a href="#/mis">Mis velas <small>${n || ''}</small></a>
       <button id="como">Cómo funciona</button>
@@ -597,6 +606,7 @@ function route() {
   if (m) { if (m[2]) { guardarMia(m[1], m[2]); history.replaceState(null, '', '#/v/' + m[1]); } return paginaVela(m[1], h.includes('?compartir')); }
   if (h.startsWith('/encender')) return paso1();
   if (h.startsWith('/velas')) return explorar();
+  if (h.startsWith('/descubrir')) return descubrir();
   if (h.startsWith('/mis')) return mis();
   return portada();
 }
@@ -614,7 +624,7 @@ function portada() {
         <p class="count" id="hoy">&nbsp;</p>
         <div class="pair">
           <a class="btn" href="#/encender">Enciende tu vela</a>
-          <a class="btn ghost sm" href="#/velas">Acompaña una vela</a>
+          <a class="btn ghost sm" href="#/descubrir">Acompaña una vela</a>
         </div>
       </div>
     </main></div>`);
@@ -865,6 +875,76 @@ function explorar() {
     });
   }
   cargar(); timer = setInterval(cargar, 30000);
+}
+
+/* ---------- DESCUBRIR: una vela tras otra, deslizando ---------- */
+async function descubrir() {
+  scene3d.setTipo('blanca', true);
+  pintar(`${bar('back', '<span class="pos" id="pos"></span>')}
+    <main class="screen view">
+      <div class="head" id="dh"><h1>&nbsp;</h1></div>
+      <div class="space"></div>
+      <div class="foot" id="df"><div class="skel" style="height:56px"></div></div>
+    </main>`);
+  $('#atras').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
+  let rows;
+  try { rows = await rpc('explorar', { p_orden: 'ahora', p_motivo: null, p_limite: 50 }); } catch { rows = null; }
+  if (!location.hash.startsWith('#/descubrir')) return;
+  if (!rows || !rows.length) {
+    $('#dh').innerHTML = `<h1>${rows ? 'Aún no hay velas públicas' : 'No se han podido cargar'}</h1>`;
+    $('#df').innerHTML = `<a class="btn" href="#/encender">Enciende la primera</a>`; return;
+  }
+  // primero las que aún no has acompañado
+  const ya0 = apoyadas();
+  rows = [...rows.filter(v => !ya0.includes(v.slug)), ...rows.filter(v => ya0.includes(v.slug))];
+  let i = -1, busy = false;
+
+  function pintarVela(dir) {
+    const v = rows[i], ya = apoyadas().includes(v.slug), anim = dir > 0 ? 'in-up' : dir < 0 ? 'in-down' : '';
+    $('#pos').textContent = `${i + 1} / ${rows.length}`;
+    $('#dh').innerHTML = `<div class="${anim}" style="display:flex;flex-direction:column;gap:8px">
+      <p class="kicker">${v.autor ? 'La vela de ' + esc(v.autor) : MOTIVOS[v.motivo]}</p>
+      <h1><a href="#/v/${v.slug}">${esc(v.dedicatoria || NOMBRE[v.tipo] || 'Una vela')}</a></h1></div>`;
+    $('#df').innerHTML = `<p class="count ${anim}" id="cnt">${textoApoyos(v)}</p>
+      ${ya ? `<button class="btn ghost" id="sig">${i < rows.length - 1 ? 'Siguiente vela' : 'Has visto todas'}</button>`
+           : `<button class="btn" id="velo">Velo por ti</button>`}
+      ${i === 0 ? `<div class="swipe">${ICON.up}Desliza para ver más</div>` : ''}`;
+    $('#sig') && ($('#sig').onclick = () => i < rows.length - 1 ? ir(1) : (location.hash = '#/encender'));
+    $('#velo') && ($('#velo').onclick = async () => {
+      const b = $('#velo'); b.disabled = true;
+      try {
+        const n = await rpc('acompanar', { p_slug: v.slug });
+        marcarApoyada(v.slug); v.apoyos = n; vib(30); scene3d.addOne(Math.random());
+        $('#cnt').innerHTML = textoApoyos(v);
+        b.outerHTML = `<button class="btn ghost" id="sig">${i < rows.length - 1 ? 'Siguiente vela' : 'Has visto todas'}</button>`;
+        $('#sig').onclick = () => i < rows.length - 1 ? ir(1) : (location.hash = '#/encender');
+      } catch { b.disabled = false; toast('No se ha podido. Prueba de nuevo.'); }
+    });
+    encuadrar();
+  }
+  function ir(d) {
+    const j = i + d; if (busy || j < 0 || j >= rows.length) return;
+    busy = true; i = j; vib(8);
+    const gl = $('#gl'); gl.classList.add('swap');
+    setTimeout(() => {
+      const v = rows[i];
+      scene3d.set('altar', { tipo: v.tipo, n: v.apoyos, seed: semilla(v.slug) });
+      pintarVela(d); gl.classList.remove('swap'); setTimeout(() => busy = false, 250);
+    }, d ? 170 : 0);
+  }
+  ir(1);
+
+  // deslizar arriba/abajo cambia de vela (izquierda/derecha sigue girando la peana)
+  const gl = $('#gl'); let p0 = null;
+  gl.onpointerdown = e => p0 = { x: e.clientX, y: e.clientY };
+  gl.onpointerup = e => {
+    if (!p0 || !location.hash.startsWith('#/descubrir')) return;
+    const dx = e.clientX - p0.x, dy = e.clientY - p0.y; p0 = null;
+    if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx) * 1.3) ir(dy < 0 ? 1 : -1);
+  };
+  let wt = 0;
+  ui.onwheel = gl.onwheel = e => { if (!location.hash.startsWith('#/descubrir') || Date.now() - wt < 600 || Math.abs(e.deltaY) < 20) return; wt = Date.now(); ir(e.deltaY > 0 ? 1 : -1); };
+  onkeydown = e => { if (!location.hash.startsWith('#/descubrir')) return; if (e.key === 'ArrowDown') ir(1); if (e.key === 'ArrowUp') ir(-1); };
 }
 
 /* ---------- MIS VELAS ---------- */
