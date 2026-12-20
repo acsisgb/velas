@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Una vela · Enciende una vela, pide un deseo</title>
+<meta name="description" content="Enciende una vela con tu deseo en menos de 30 segundos. Tu deseo es solo tuyo; si quieres, comparte tu vela y deja que otros la acompañen.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Una vela · Enciende una vela, pide un deseo">
+<meta property="og:description" content="Tu deseo es solo tuyo. Si quieres, comparte tu vela y deja que otros la acompañen.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6c6 12 12 20 12 30a12 12 0 0 1-24 0c0-10 6-18 12-30z' fill='%23ffb347'/%3E%3Cpath d='M32 24c3 6 6 10 6 15a6 6 0 0 1-12 0c0-5 3-9 6-15z' fill='%23fff1cf'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff;
+  --ink:#1c1a17;
+  --soft:#5f5850;
+  --muted:#7a7269;
+  --line:#ece7e0;
+  --surface:#f7f5f2;
+  --gold:#a8741a;
+  --wax:#f6f1e9;
+  --wax-2:#efe5d6;
+  --flame:#ffb347;
+  --flame-core:#fff1cf;
+  --e-out:cubic-bezier(.16,1,.3,1);
+  --e-back:cubic-bezier(.34,1.56,.64,1);
+  --serif:"Instrument Serif",Georgia,serif;
+  --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 24px}
+.serif{font-family:var(--serif);font-weight:400}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.noscroll{scrollbar-width:none}.noscroll::-webkit-scrollbar{display:none}
+
+/* ---------- Cabecera ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;height:72px;padding-top:env(safe-area-inset-top)}
+.brand{font-family:var(--serif);font-size:28px;text-decoration:none;letter-spacing:-.01em}
+.top-right{display:flex;align-items:center;gap:8px}
+.live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--flame);animation:blink 2.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.35}}
+.back{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;text-decoration:none}
+.back svg{width:16px;height:16px}
+
+/* ---------- Botones ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:56px;padding:0 24px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;text-decoration:none;width:100%;transition:scale .35s var(--e-back),opacity .2s}
+.btn:active{scale:.97}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{height:40px;font-size:14px;padding:0 16px;width:auto}
+.link{background:none;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;padding:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);font-size:14px;font-weight:500;transition:background .2s,color .2s,border-color .2s}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs{display:flex;gap:8px;overflow-x:auto}
+.tabs .chip{flex:none}
+
+/* ---------- Vela ---------- */
+.candle{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.flame{transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite;display:block}
+@keyframes flick{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(.94,1.06) rotate(-2deg)}60%{transform:scale(1.04,.96) rotate(2deg)}}
+.wick{width:2px;background:#3b3128;border-radius:1px}
+.wax{border-radius:4px 4px 3px 3px;box-shadow:inset 0 0 0 1px #00000014}
+.glow{position:absolute;left:50%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#ffc46b55,#ffc46b00);animation:glow 3s ease-in-out infinite;translate:-50% 0}
+@keyframes glow{50%{opacity:.7}}
+.unlit .flame{display:none}
+.pop{animation:pop .7s var(--e-back) both}
+@keyframes pop{from{scale:0}to{scale:1}}
+
+/* ---------- Portada ---------- */
+.hero{position:relative;height:280px;overflow:hidden;margin:0 -24px}
+.hero-field{position:absolute;inset:0}
+.hero-field > .candle{position:absolute}
+[hidden]{display:none!important}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(44px,12vw,56px);line-height:1;letter-spacing:-.02em}
+h1 em{color:var(--gold)}
+h2{font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.1}
+.lead{font-size:16px;line-height:1.5;color:var(--soft)}
+.stack{display:flex;flex-direction:column}
+.g8{gap:8px}.g16{gap:16px}.g24{gap:24px}.g32{gap:32px}
+.note{font-size:13px;color:var(--muted);text-align:center}
+.card{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:var(--surface)}
+.card .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-decoration:none}
+.card .ded{font-family:var(--serif);font-size:20px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
+.card .meta{font-size:13px;color:var(--muted)}
+.card .mini{flex:none;width:40px;height:72px;display:flex;align-items:flex-end;justify-content:center}
+.accomp{flex:none;height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--ink);font-size:14px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s,scale .35s var(--e-back)}
+.accomp:active{scale:.95}
+.accomp.done{background:var(--ink);color:#fff}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:18px}
+.skel{height:104px;border-radius:18px;background:var(--surface);animation:blink 1.6s ease-in-out infinite}
+footer{padding:48px 0 40px;text-align:center;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+
+/* ---------- Pasos ---------- */
+.steps{font-size:13px;color:var(--muted)}
+.stage{position:relative;height:288px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:24px}
+.types{display:flex;gap:8px;overflow-x:auto;padding:4px 24px;margin:0 -24px}
+.type{flex:none;width:72px;height:96px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;transition:border-color .2s,scale .35s var(--e-back)}
+.type[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.type:active{scale:.95}
+textarea.wish{width:100%;height:208px;resize:none;padding:24px;border-radius:18px;border:1px solid var(--line);background:#faf8f5;font-family:var(--serif);font-size:24px;line-height:1.3;outline:none;transition:border-color .2s}
+textarea.wish:focus{border-color:var(--ink)}
+.field{width:100%;height:56px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:#faf8f5;font-size:16px;outline:none;transition:border-color .2s}
+.field:focus{border-color:var(--ink)}
+.field.serif{font-family:var(--serif);font-size:20px}
+textarea.field{height:104px;padding:16px;resize:none;line-height:1.4}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.lock{display:flex;align-items:center;gap:8px}
+.lock svg{width:14px;height:14px}
+label.lab{font-size:14px;font-weight:600}
+.hint{font-size:12px;color:var(--muted);line-height:1.4}
+
+/* Mantener pulsado */
+.hold{position:relative;width:240px;height:340px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;touch-action:none;user-select:none;-webkit-user-select:none;margin:0 auto}
+.ring{position:absolute;left:50%;width:96px;height:96px;margin-left:-48px;pointer-events:none}
+.ring circle.p{transition:stroke-dashoffset .2s linear}
+.holding .ring circle.p{transition:stroke-dashoffset 1s linear;stroke-dashoffset:0!important}
+
+/* Opciones de visibilidad */
+.opt{display:flex;gap:16px;text-align:left;padding:16px;border-radius:18px;border:1px solid var(--line);width:100%;transition:border-color .2s,background .2s}
+.opt[aria-checked="true"]{border-color:var(--gold);background:#fbf6ec}
+.opt .dot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #c9c1b7;margin-top:2px;display:grid;place-items:center}
+.opt[aria-checked="true"] .dot{border-color:var(--gold)}
+.opt[aria-checked="true"] .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--gold)}
+.opt b{display:block;font-size:16px;font-weight:600}
+.opt span{display:block;font-size:13px;color:var(--muted);line-height:1.4;margin-top:4px}
+
+/* Página de una vela */
+.altar{position:relative;height:340px;margin:0 -24px;overflow:hidden}
+.altar > .candle{position:absolute}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);text-align:center}
+.center{text-align:center}
+.count{font-size:16px;color:var(--soft);text-align:center}
+.count b{color:var(--ink);font-weight:600}
+.private{padding:24px;border-radius:18px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.private .wishtxt{font-family:var(--serif);font-size:24px;line-height:1.3;overflow-wrap:anywhere}
+.msg{padding:16px;border-radius:14px;border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.msg p{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.msg small{font-size:12px;color:var(--muted)}
+.share{display:flex;flex-direction:column;gap:8px}
+.donate{padding:24px;border-radius:18px;border:1px solid var(--line);text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.donate p{font-size:14px;color:var(--soft);line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));translate:-50% 24px;opacity:0;background:var(--ink);color:#fff;font-size:14px;padding:12px 16px;border-radius:99px;transition:opacity .3s,translate .4s var(--e-out);pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;translate:-50% 0}
+
+.view{animation:viewIn .6s var(--e-out) both}
+@keyframes viewIn{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+</style>
+</head>
+<body>
+<main id="app" class="wrap"></main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN
+   ========================================================= */
+const MARCA = 'Una vela';                       // nombre provisional: cámbialo aquí
+const DONACION_URL = '';                        // tu enlace de Ko-fi o Buy Me a Coffee; vacío = no se muestra
+const SUPABASE_URL = 'https://qypdfiavcjrtxqwdtwcv.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_wAzaGXCVOXX6DDx82je3xQ_ejqwybuA'; // pública: la privacidad la protege la base de datos
+
+/* Llamar a una función de la base de datos (RPC = «llamada a procedimiento remoto») */
+async function rpc(fn, args = {}) {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args)
+  });
+  if (!r.ok) throw new Error(fn + ' ' + r.status);
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+/* =========================================================
+   DATOS FIJOS
+   ========================================================= */
+const TIPOS = {
+  blanca: { nombre: 'Vela blanca', trad: 'Para cualquier deseo' },
+  vaso:   { nombre: 'Vela en vaso', trad: 'Para recordar a alguien' },
+  cumple: { nombre: 'Vela de cumpleaños', trad: 'Para celebrar' },
+  roja:   { nombre: 'Lamparilla roja', trad: 'Como en las iglesias' }
+};
+const MOTIVOS = { deseo: 'Deseo', alguien: 'Por alguien', memoria: 'En memoria', gracias: 'Gracias', oracion: 'Oración' };
+
+/* =========================================================
+   UTILIDADES
+   ========================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('unavela:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('unavela:' + k, JSON.stringify(v)); } catch {} }
+};
+const misVelas = () => store.get('mias', []);
+const tokenDe = slug => (misVelas().find(v => v.slug === slug) || {}).token;
+function guardarMia(slug, token) {
+  const l = misVelas().filter(v => v.slug !== slug);
+  l.unshift({ slug, token, t: Date.now() });
+  store.set('mias', l.slice(0, 50));
+}
+const apoyadas = () => store.get('apoyadas', []);
+const marcarApoyada = slug => store.set('apoyadas', [...new Set([slug, ...apoyadas()])].slice(0, 500));
+const num = n => Number(n || 0).toLocaleString('es-ES');
+const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
+const urlVela = slug => `${location.origin}${location.pathname}#/v/${slug}`;
+const back = (href = '#/') => `<a class="back" href="${href}" aria-label="Volver"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></a>`;
+const lockIcon = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>`;
+
+/* Dibujo de una vela según su tipo. s = escala (1 = tamaño medio) */
+function vela(tipo = 'blanca', s = 1, { lit = true, delay = 0, extra = '' } = {}) {
+  const fw = Math.round(14 * s), fh = Math.round(23 * s);
+  const flame = `<svg class="flame" width="${fw}" height="${fh}" viewBox="0 0 24 40" aria-hidden="true" style="animation-delay:${delay}s"><path d="M12 2C16 10 20 16 20 24a8 8 0 0 1-16 0c0-8 4-14 8-22z" fill="var(--flame)"/><path d="M12 14c2 4 4 7 4 11a4 4 0 0 1-8 0c0-4 2-7 4-11z" fill="var(--flame-core)"/></svg>`;
+  let body = '';
+  if (tipo === 'vaso') {
+    body = `<div style="position:relative;width:${Math.round(30 * s)}px;height:${Math.round(36 * s)}px;border-radius:${Math.round(4 * s)}px ${Math.round(4 * s)}px ${Math.round(10 * s)}px ${Math.round(10 * s)}px;background:#ffffffb3;box-shadow:inset 0 0 0 1px #0000001f;display:flex;align-items:flex-end;justify-content:center;overflow:hidden"><div style="width:100%;height:70%;background:var(--wax-2)"></div></div>`;
+    return `<div class="candle ${lit ? '' : 'unlit'}" ${extra}>${flame}<div class="wick" style="height:${Math.max(2, Math.round(3 * s))}px;margin-bottom:${-Math.round(30 * s)}px;position:relative;z-index:1"></div>${body}</div>`;
+  }
+  if (tipo === 'roja') {
+    body = `<div class="wax" style="width:${Math.round(26 * s)}px;height:${Math.round(32 * s)}px;border-radius:${Math.round(4 * s)}px ${Math.round(4 * s)}px ${Math.round(10 * s)}px ${Math.round(10 * s)}px;background:#b8322a;opacity:.92"></div>`;
+    return `<div class="candle ${lit ? '' : 'unlit'}" ${extra}>${flame}<div class="wick" style="height:${Math.max(2, Math.round(3 * s))}px"></div>${body}</div>`;
+  }
+  const w = tipo === 'cumple' ? 7 : 16, h = tipo === 'cumple' ? 40 : 52;
+  const bg = tipo === 'cumple' ? 'repeating-linear-gradient(160deg,#f3c8d6 0 6px,#fff 6px 10px)' : 'var(--wax)';
+  body = `<div class="wax" style="width:${Math.round(w * s)}px;height:${Math.round(h * s)}px;background:${bg}"></div>`;
+  return `<div class="candle ${lit ? '' : 'unlit'}" ${extra}>${flame}<div class="wick" style="height:${Math.max(2, Math.round(4 * s))}px"></div>${body}</div>`;
+}
+
+/* Campo de velitas colocado de forma estable (mismas posiciones cada vez) */
+function rnd(seed) { let x = seed % 2147483647; if (x <= 0) x += 2147483646; return () => (x = x * 16807 % 2147483647) / 2147483647; }
+function campo(n, w, h, { seed = 7, evitarCentro = false, tipos = ['blanca'] } = {}) {
+  const r = rnd(seed); let out = '';
+  for (let i = 0; i < n; i++) {
+    let x, y, tries = 0;
+    do { x = r() * (w - 24) + 8; y = 40 + r() * (h - 120); tries++; }
+    while (evitarCentro && Math.abs(x - w / 2) < 44 && y > h * .2 && tries < 20);
+    const s = .45 + (y / h) * .45;
+    const t = tipos[i % tipos.length];
+    out += vela(t, s, { delay: (r() * 1.6).toFixed(2), extra: `style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;z-index:${Math.round(y)}"` });
+  }
+  return out;
+}
+
+/* =========================================================
+   RUTAS:  #/  ·  #/encender  ·  #/v/slug  ·  #/mis
+   ========================================================= */
+let timer = null;
+function route() {
+  clearInterval(timer);
+  const h = location.hash.replace(/^#/, '') || '/';
+  const m = h.match(/^\/v\/([a-z0-9]{6,12})(?:\?k=([a-f0-9]{16,64}))?/);
+  window.scrollTo(0, 0);
+  if (m) {
+    if (m[2]) { guardarMia(m[1], m[2]); history.replaceState(null, '', '#/v/' + m[1]); }
+    return paginaVela(m[1]);
+  }
+  if (h.startsWith('/encender')) return encender();
+  if (h.startsWith('/mis')) return mis();
+  return portada();
+}
+addEventListener('hashchange', route);
+
+/* ---------- PORTADA ---------- */
+let orden = 'ahora', filtro = null;
+function portada() {
+  const w = Math.min(560, innerWidth);
+  app.innerHTML = `<div class="view">
+    <header class="top">
+      <a class="brand" href="#/">${MARCA}</a>
+      <div class="top-right"><span class="live"><i></i><span id="hoy">…</span></span></div>
+    </header>
+    <section class="hero" aria-hidden="true">
+      <div class="glow" style="top:120px;width:480px;height:320px"></div>
+      <div class="hero-field">${campo(26, w, 280, { seed: 11 })}</div>
+    </section>
+    <section class="stack g16" style="padding-top:16px">
+      <h1>Enciende una vela.<br><em>Pide un deseo.</em></h1>
+      <p class="lead">Tu deseo es solo tuyo. Si quieres, comparte tu vela y deja que otros la acompañen.</p>
+      <a class="btn" href="#/encender" style="margin-top:8px">Enciende tu vela</a>
+      <p class="note">Sin registro · menos de 30 segundos</p>
+      ${misVelas().length ? `<a class="link" href="#/mis" style="align-self:center">Mis velas (${misVelas().length})</a>` : ''}
+    </section>
+    <section class="stack g16" style="padding-top:48px">
+      <h2>Velas encendidas</h2>
+      <div class="tabs noscroll" role="tablist">
+        ${[['ahora', 'Acompañándose ahora'], ['mas', 'Más acompañadas'], ['recientes', 'Recientes']].map(([k, t]) => `<button class="chip" role="tab" aria-pressed="${orden === k}" data-orden="${k}">${t}</button>`).join('')}
+      </div>
+      <div class="chips">
+        <button class="chip" aria-pressed="${!filtro}" data-filtro="">Todas</button>
+        ${Object.entries(MOTIVOS).map(([k, t]) => `<button class="chip" aria-pressed="${filtro === k}" data-filtro="${k}">${t}</button>`).join('')}
+      </div>
+      <div class="stack g8" id="lista"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    </section>
+    ${pie()}
+  </div>`;
+  app.querySelectorAll('[data-orden]').forEach(b => b.onclick = () => { orden = b.dataset.orden; portada(); });
+  app.querySelectorAll('[data-filtro]').forEach(b => b.onclick = () => { filtro = b.dataset.filtro || null; portada(); });
+  cargarLista(); cargarContador();
+  timer = setInterval(() => { cargarLista(true); cargarContador(); }, 20000);
+}
+async function cargarContador() {
+  try { const c = await rpc('contador'); $('#hoy') && ($('#hoy').textContent = `${num(c.hoy)} encendidas hoy`); }
+  catch { $('#hoy') && ($('#hoy').textContent = 'en directo'); }
+}
+async function cargarLista(silencio) {
+  const el = $('#lista'); if (!el) return;
+  let rows;
+  try { rows = await rpc('explorar', { p_orden: orden, p_motivo: filtro, p_limite: 20 }); }
+  catch { if (!silencio) el.innerHTML = '<p class="empty">No se han podido cargar las velas. Prueba en un momento.</p>'; return; }
+  if (!rows.length) { el.innerHTML = `<p class="empty">Aún no hay velas públicas aquí. <a href="#/encender">Enciende la primera.</a></p>`; return; }
+  const ya = apoyadas();
+  el.innerHTML = rows.map(v => `
+    <article class="card">
+      <div class="mini">${vela(v.tipo, .9)}</div>
+      <a class="who" href="#/v/${v.slug}">
+        <span class="ded">${esc(v.dedicatoria || MOTIVOS[v.motivo])}</span>
+        <span class="meta">${v.motivo === 'memoria' ? `${num(v.apoyos)} personas lo recuerdan` : `${num(v.apoyos)} acompañan`} · ${MOTIVOS[v.motivo]}</span>
+      </a>
+      <button class="accomp ${ya.includes(v.slug) ? 'done' : ''}" data-slug="${v.slug}" ${ya.includes(v.slug) ? 'disabled' : ''}>${ya.includes(v.slug) ? 'Acompañada' : 'Acompañar'}</button>
+    </article>`).join('');
+  el.querySelectorAll('.accomp:not(.done)').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      const n = await rpc('acompanar', { p_slug: b.dataset.slug });
+      marcarApoyada(b.dataset.slug); b.classList.add('done'); b.textContent = 'Acompañada'; vib(20);
+      const meta = b.parentElement.querySelector('.meta'); meta.textContent = meta.textContent.replace(/^[\d.]+/, num(n));
+    } catch { b.disabled = false; toast('No se ha podido. Prueba de nuevo.'); }
+  });
+}
+function pie() {
+  return `<footer>
+    ${DONACION_URL ? `<p>${MARCA} es gratis y sin anuncios. Si te ha gustado, <a href="${DONACION_URL}" target="_blank" rel="noopener">puedes invitarme a un café</a>.</p>` : `<p>${MARCA} es gratis y sin anuncios.</p>`}
+    <p>Los deseos son privados: nadie más puede leerlos.</p>
+  </footer>`;
+}
+
+/* ---------- ENCENDER (3 pasos) ---------- */
+const nueva = { tipo: 'blanca', motivo: 'deseo', deseo: '' };
+function encender(paso = 1) {
+  if (paso === 1) return paso1();
+  if (paso === 2) return paso2();
+  return paso3();
+}
+function cabeceraPaso(n, volver) {
+  return `<header class="top">${volver}<span class="steps">Paso ${n} de 3</span><span style="width:40px"></span></header>`;
+}
+function paso1() {
+  app.innerHTML = `<div class="view stack g16">
+    ${cabeceraPaso(1, back('#/'))}
+    <h1 style="font-size:40px">Elige tu vela</h1>
+    <div class="stage">
+      <div class="glow" style="bottom:0;width:320px;height:320px"></div>
+      <div id="preview" style="position:relative">${vela(nueva.tipo, 2.6)}</div>
+    </div>
+    <div class="center stack g8">
+      <span class="serif" style="font-size:24px" id="tnom">${TIPOS[nueva.tipo].nombre}</span>
+      <span class="note" id="ttrad">${TIPOS[nueva.tipo].trad}</span>
+    </div>
+    <div class="types noscroll" role="radiogroup" aria-label="Tipo de vela">
+      ${Object.entries(TIPOS).map(([k, t]) => `<button class="type" role="radio" aria-pressed="${nueva.tipo === k}" aria-checked="${nueva.tipo === k}" aria-label="${t.nombre}" data-tipo="${k}">${vela(k, 1.05, { lit: false })}</button>`).join('')}
+    </div>
+    <div class="stack g8" style="padding-top:8px">
+      <span class="note" style="text-align:left">¿Por qué la enciendes? (opcional)</span>
+      <div class="chips">${Object.entries(MOTIVOS).map(([k, t]) => `<button class="chip" aria-pressed="${nueva.motivo === k}" data-motivo="${k}">${t}</button>`).join('')}</div>
+    </div>
+    <button class="btn" id="sig" style="margin:16px 0 32px">Siguiente</button>
+  </div>`;
+  app.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => {
+    nueva.tipo = b.dataset.tipo;
+    if (nueva.tipo === 'vaso' && nueva.motivo === 'deseo') nueva.motivo = 'memoria';
+    paso1();
+  });
+  app.querySelectorAll('[data-motivo]').forEach(b => b.onclick = () => { nueva.motivo = b.dataset.motivo; app.querySelectorAll('[data-motivo]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('#sig').onclick = () => encender(2);
+}
+function paso2() {
+  const ph = { deseo: 'Deseo que…', alguien: 'Por…', memoria: 'Te recuerdo porque…', gracias: 'Doy gracias por…', oracion: 'Te pido…' }[nueva.motivo];
+  app.innerHTML = `<div class="view stack g24">
+    ${cabeceraPaso(2, `<button class="back" id="atras" aria-label="Volver"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>`)}
+    <h1 style="font-size:40px">Escribe tu deseo</h1>
+    <div class="stack g8">
+      <label class="sr" for="deseo">Tu deseo</label>
+      <textarea id="deseo" class="wish" maxlength="280" placeholder="${ph}">${esc(nueva.deseo)}</textarea>
+      <div class="row"><span class="lock">${lockIcon}Solo tú podrás leerlo</span><span id="cnt">${nueva.deseo.length} / 280</span></div>
+    </div>
+    <div class="stack g8" style="padding-bottom:32px">
+      <button class="btn" id="sig" ${nueva.deseo.trim() ? '' : 'disabled'}>Ir a encenderla</button>
+      <p class="note">Ni siquiera quien gestiona ${MARCA} puede leer tu deseo.</p>
+    </div>
+  </div>`;
+  const ta = $('#deseo');
+  ta.oninput = () => { nueva.deseo = ta.value.slice(0, 280); $('#cnt').textContent = `${nueva.deseo.length} / 280`; $('#sig').disabled = !nueva.deseo.trim(); };
+  $('#atras').onclick = () => encender(1);
+  $('#sig').onclick = () => encender(3);
+  setTimeout(() => ta.focus(), 300);
+}
+function paso3() {
+  app.innerHTML = `<div class="view stack g16" style="min-height:100dvh">
+    ${cabeceraPaso(3, `<button class="back" id="atras" aria-label="Volver"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>`)}
+    <div class="center stack g8">
+      <h1 style="font-size:40px" id="tit">Enciende tu vela</h1>
+      <p class="lead" id="sub">Mantén pulsado sobre la mecha</p>
+    </div>
+    <div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center">
+      <div class="glow" id="halo" style="top:0;width:440px;height:440px;opacity:0;transition:opacity 1s"></div>
+      <button class="hold" id="hold" aria-label="Mantén pulsado para encender la vela">
+        <svg class="ring" id="ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="none" stroke="var(--line)" stroke-width="2"/><circle class="p" cx="48" cy="48" r="44" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round" stroke-dasharray="277" stroke-dashoffset="277" transform="rotate(-90 48 48)"/></svg>
+        <div id="cv">${vela(nueva.tipo, 3.2, { lit: false })}</div>
+      </button>
+    </div>
+    <p class="note" id="estado" style="min-height:24px;padding-bottom:32px">Mantén el dedo 1 segundo</p>
+  </div>`;
+  const hold = $('#hold'), ring = $('#ring');
+  // coloca el aro alrededor de la mecha
+  requestAnimationFrame(() => {
+    const wick = hold.querySelector('.wick');
+    if (wick) { const hb = hold.getBoundingClientRect(), wb = wick.getBoundingClientRect(); ring.style.top = (wb.top - hb.top - 48) + 'px'; }
+  });
+  let t = null, hecho = false;
+  const start = e => { if (hecho) return; e.preventDefault(); hold.classList.add('holding'); t = setTimeout(prender, 1000); };
+  const stop = () => { if (hecho) return; clearTimeout(t); hold.classList.remove('holding'); };
+  hold.addEventListener('pointerdown', start);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hold.addEventListener(ev, stop));
+  hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
+  hold.addEventListener('keyup', stop);
+  $('#atras').onclick = () => encender(2);
+  async function prender() {
+    hecho = true; vib(30);
+    ring.style.display = 'none';
+    $('#cv').querySelector('.candle').classList.remove('unlit');
+    $('#cv').querySelector('.flame').classList.add('pop');
+    $('#halo').style.opacity = 1;
+    $('#tit').textContent = 'Tu vela está encendida';
+    $('#sub').textContent = 'Guardando tu deseo…';
+    $('#estado').textContent = '';
+    try {
+      const r = await rpc('encender_vela', { p_tipo: nueva.tipo, p_motivo: nueva.motivo, p_deseo: nueva.deseo.trim() });
+      guardarMia(r.slug, r.token);
+      nueva.deseo = '';
+      $('#sub').textContent = 'Arderá mientras tú quieras.';
+      setTimeout(() => { location.hash = '#/v/' + r.slug + '?compartir'; }, 1400);
+    } catch {
+      hecho = false; $('#sub').textContent = 'No se ha podido guardar. Revisa la conexión y vuelve a intentarlo.';
+      ring.style.display = ''; hold.classList.remove('holding');
+    }
+  }
+}
+
+/* ---------- PÁGINA DE UNA VELA ---------- */
+async function paginaVela(slug) {
+  app.innerHTML = `<div class="view"><header class="top">${back('#/')}<span></span></header><div class="skel" style="height:340px"></div></div>`;
+  const token = tokenDe(slug);
+  let v = null;
+  try { v = token ? await rpc('mi_vela', { p_slug: slug, p_token: token }) : await rpc('ver_vela', { p_slug: slug }); }
+  catch { v = undefined; }
+  if (v === undefined) { app.innerHTML = `<div class="view stack g24">${'<header class="top">' + back('#/') + '</header>'}<p class="empty">No se ha podido cargar la vela. Prueba en un momento.</p></div>`; return; }
+  if (!v) {
+    app.innerHTML = `<div class="view stack g24"><header class="top">${back('#/')}<span></span></header>
+      <div class="center stack g16" style="padding-top:64px">${vela('blanca', 2, { lit: false })}<h2>Esta vela no está a la vista</h2><p class="lead">Puede que sea privada o que ya no exista.</p><a class="btn" href="#/encender">Enciende la tuya</a></div></div>`;
+    return;
+  }
+  return token ? vistaDueno(v, token) : vistaVisitante(v);
+}
+
+function altar(v, extra = 0) {
+  const w = Math.min(560, innerWidth), n = Math.min(60, v.apoyos + extra);
+  return `<section class="altar" aria-hidden="true">
+    <div class="glow" style="top:40px;width:420px;height:340px"></div>
+    ${campo(n, w, 340, { seed: [...v.slug].reduce((a, c) => a + c.charCodeAt(0), 0) * 97, evitarCentro: true, tipos: ['blanca', 'blanca', 'vaso', 'blanca'] })}
+    <div style="position:absolute;left:50%;bottom:40px;translate:-50% 0;z-index:999">${vela(v.tipo, 2.4)}</div>
+  </section>`;
+}
+const textoApoyos = v => v.motivo === 'memoria' ? `personas ${v.apoyos === 1 ? 'lo recuerda' : 'lo recuerdan'} contigo` : `${v.apoyos === 1 ? 'persona acompaña' : 'personas acompañan'} esta vela`;
+
+function vistaVisitante(v) {
+  const ya = apoyadas().includes(v.slug);
+  const quien = v.autor ? `La vela de ${esc(v.autor)}` : 'Una vela';
+  app.innerHTML = `<div class="view stack g16">
+    <header class="top"><a class="brand" href="#/">${MARCA}</a><button class="link" id="denunciar">Denunciar</button></header>
+    <p class="kicker">${quien} · ${MOTIVOS[v.motivo]}</p>
+    <h1 class="center" style="font-size:36px;line-height:1.1">${esc(v.dedicatoria || 'Acompaña esta vela')}</h1>
+    ${altar(v)}
+    <p class="count" id="cnt"><b>${num(v.apoyos)}</b> ${textoApoyos(v)}</p>
+    <section class="stack g16" id="zona" style="padding:8px 0 16px">
+      ${ya ? despuesDeApoyar(v) : `
+        <label class="lab" for="msj">Deja un mensaje${v.autor ? ' para ' + esc(v.autor) : ''} (opcional)</label>
+        <textarea id="msj" class="field" maxlength="200" placeholder="Solo lo leerá quien encendió la vela"></textarea>
+        <input id="nom" class="field" maxlength="40" placeholder="Tu nombre o alias (opcional)" aria-label="Tu nombre o alias">
+        <button class="btn" id="apoyar">Velo por ti · Acompañar</button>`}
+    </section>
+    ${pie()}
+  </div>`;
+  $('#denunciar').onclick = async () => {
+    if (!confirm('¿Quieres denunciar esta vela por contenido ofensivo?')) return;
+    try { await rpc('denunciar', { p_slug: v.slug }); toast('Gracias. La revisaremos.'); } catch { toast('No se ha podido enviar.'); }
+  };
+  const b = $('#apoyar');
+  if (b) b.onclick = async () => {
+    b.disabled = true; b.textContent = 'Encendiendo tu velita…';
+    try {
+      const n = await rpc('acompanar', { p_slug: v.slug, p_autor: $('#nom').value, p_mensaje: $('#msj').value });
+      marcarApoyada(v.slug); vib(30);
+      v.apoyos = n;
+      const w = Math.min(560, innerWidth);
+      const alt = app.querySelector('.altar');
+      alt.insertAdjacentHTML('beforeend', `<div class="pop" style="position:absolute;left:${w / 2 + 64}px;bottom:44px;z-index:1000">${vela('blanca', 1)}</div>`);
+      $('#cnt').innerHTML = `<b>${num(n)}</b> ${textoApoyos(v)}`;
+      $('#zona').innerHTML = despuesDeApoyar(v);
+      enlazarCompartir(v, false);
+    } catch { b.disabled = false; b.textContent = 'Velo por ti · Acompañar'; toast('No se ha podido. Prueba de nuevo.'); }
+  };
+  if (ya) enlazarCompartir(v, false);
+}
+function despuesDeApoyar(v) {
+  return `<div class="private center"><span class="serif" style="font-size:24px">Tu velita ya está encendida a su lado</span><span class="hint">Si has dejado un mensaje, solo lo leerá quien encendió la vela.</span></div>
+    <a class="btn" href="#/encender">¿Y tú? Enciende la tuya</a>
+    <button class="btn ghost" id="story">Compartir esta vela</button>`;
+}
+
+function vistaDueno(v, token) {
+  const recien = location.hash.includes('?compartir');
+  app.innerHTML = `<div class="view stack g16">
+    <header class="top">${back('#/')}<a class="link" href="#/mis">Mis velas</a></header>
+    <p class="kicker">Tu vela · ${MOTIVOS[v.motivo]}</p>
+    <h1 class="center" style="font-size:36px;line-height:1.1">${esc(v.dedicatoria || (recien ? 'Tu vela está encendida' : TIPOS[v.tipo]?.nombre || 'Tu vela'))}</h1>
+    ${altar(v)}
+    <p class="count"><b>${num(v.apoyos)}</b> ${textoApoyos(v)}</p>
+    <section class="private"><span class="row"><span class="lock">${lockIcon}Tu deseo · solo lo ves tú</span></span><p class="wishtxt">${esc(v.deseo)}</p></section>
+
+    <section class="stack g16" style="padding-top:16px">
+      <h2 style="font-size:28px">${recien ? '¿Quieres compartirla?' : 'Visibilidad'}</h2>
+      <div class="stack g8" role="radiogroup" aria-label="Visibilidad de la vela">
+        ${[['privada', 'Solo para mí', 'Nadie más la verá.'], ['enlace', 'Con enlace', 'Quien tenga el enlace podrá verla y acompañarla.'], ['publica', 'Pública', 'Además aparecerá en «Velas encendidas».']]
+          .map(([k, t, d]) => `<button class="opt" role="radio" aria-checked="${v.visibilidad === k}" data-vis="${k}"><span class="dot"></span><span><b>${t}</b><span>${d}</span></span></button>`).join('')}
+      </div>
+      <div class="stack g8" id="extras" ${v.visibilidad === 'privada' ? 'hidden' : ''}>
+        <label class="lab" for="ded">Dedicatoria visible (opcional)</label>
+        <input id="ded" class="field serif" maxlength="80" placeholder="Por mi abuela" value="${esc(v.dedicatoria || '')}">
+        <input id="aut" class="field" maxlength="40" placeholder="Tu nombre o alias (opcional)" aria-label="Tu nombre o alias" value="${esc(v.autor || '')}">
+        <p class="hint">Es lo único que verán los demás. Evita apellidos o datos de otras personas sin su permiso.</p>
+      </div>
+      <button class="btn" id="guardar">Guardar</button>
+      <div class="share" id="comp" ${v.visibilidad === 'privada' ? 'hidden' : ''}>
+        <button class="btn ghost" id="copiar">Copiar enlace</button>
+        <button class="btn ghost" id="story">Imagen para stories</button>
+      </div>
+      <button class="btn ghost small" id="storyPriv" style="width:100%" ${v.visibilidad === 'privada' ? '' : 'hidden'}>Descargar imagen de mi vela</button>
+    </section>
+
+    ${v.mensajes?.length ? `<section class="stack g8" style="padding-top:24px"><h2 style="font-size:28px">Mensajes para ti</h2>
+      ${v.mensajes.map(m => `<div class="msg"><p>${esc(m.mensaje)}</p><small>${esc(m.autor || 'Alguien')} · ${new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>`).join('')}</section>` : ''}
+
+    <section class="private" style="margin-top:24px">
+      <span class="lab">Tu enlace privado</span>
+      <p class="hint" style="font-size:13px">Con él vuelves a tu vela desde cualquier móvil y lees tu deseo. Guárdalo: no hay contraseña.</p>
+      <button class="btn ghost small" id="privado" style="width:100%;margin-top:8px">Copiar enlace privado</button>
+    </section>
+    ${pie()}
+  </div>`;
+  let vis = v.visibilidad;
+  app.querySelectorAll('[data-vis]').forEach(b => b.onclick = () => {
+    vis = b.dataset.vis;
+    app.querySelectorAll('[data-vis]').forEach(x => x.setAttribute('aria-checked', x === b));
+    $('#extras').hidden = vis === 'privada';
+  });
+  $('#guardar').onclick = async () => {
+    const g = $('#guardar'); g.disabled = true; g.textContent = 'Guardando…';
+    try {
+      await rpc('actualizar_vela', { p_slug: v.slug, p_token: token, p_visibilidad: vis, p_dedicatoria: $('#ded').value, p_autor: $('#aut').value });
+      v.visibilidad = vis; v.dedicatoria = $('#ded').value.trim(); v.autor = $('#aut').value.trim();
+      if (v.dedicatoria && vis !== 'privada') app.querySelector('h1').textContent = v.dedicatoria;
+      $('#comp').hidden = vis === 'privada'; $('#storyPriv').hidden = vis !== 'privada';
+      toast(vis === 'privada' ? 'Guardada. Solo tú la ves.' : 'Guardada. Ya puedes compartirla.');
+    } catch { toast('No se ha podido guardar.'); }
+    g.disabled = false; g.textContent = 'Guardar';
+  };
+  $('#privado').onclick = () => copiar(`${urlVela(v.slug)}?k=${token}`, 'Enlace privado copiado. Guárdalo en un sitio seguro.');
+  $('#storyPriv').onclick = () => compartirImagen(v, true);
+  enlazarCompartir(v, true);
+}
+
+function enlazarCompartir(v, dueno) {
+  const c = $('#copiar'); if (c) c.onclick = () => copiar(urlVela(v.slug), 'Enlace copiado');
+  const s = $('#story'); if (s) s.onclick = () => compartirImagen(v, false, dueno);
+}
+async function copiar(t, msg) {
+  try { await navigator.clipboard.writeText(t); toast(msg); }
+  catch { prompt('Copia este enlace:', t); }
+}
+
+/* ---------- MIS VELAS ---------- */
+async function mis() {
+  const l = misVelas();
+  app.innerHTML = `<div class="view stack g16"><header class="top">${back('#/')}<span></span></header>
+    <h1 style="font-size:40px">Mis velas</h1>
+    <p class="lead">Las velas que has encendido desde este navegador.</p>
+    <div class="stack g8" id="ml">${l.length ? l.map(() => '<div class="skel"></div>').join('') : '<p class="empty">Aún no has encendido ninguna. <a href="#/encender">Enciende tu vela.</a></p>'}</div>
+    ${pie()}</div>`;
+  if (!l.length) return;
+  const rows = await Promise.all(l.map(x => rpc('mi_vela', { p_slug: x.slug, p_token: x.token }).catch(() => null)));
+  $('#ml').innerHTML = rows.filter(Boolean).map(v => `<a class="card" href="#/v/${v.slug}" style="text-decoration:none">
+      <div class="mini">${vela(v.tipo, .9)}</div>
+      <span class="who"><span class="ded">${esc(v.dedicatoria || v.deseo.slice(0, 60) + (v.deseo.length > 60 ? '…' : ''))}</span>
+      <span class="meta">${num(v.apoyos)} acompañan · ${{ privada: 'Solo para mí', enlace: 'Con enlace', publica: 'Pública' }[v.visibilidad]}</span></span>
+    </a>`).join('') || '<p class="empty">No se han podido cargar tus velas.</p>';
+}
+
+/* ---------- IMAGEN PARA STORIES (1080×1920) ---------- */
+async function compartirImagen(v, privada, dueno = true) {
+  await document.fonts.ready;
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  const g = x.createRadialGradient(W / 2, 1180, 0, W / 2, 1180, 620);
+  g.addColorStop(0, 'rgba(255,196,107,.38)'); g.addColorStop(1, 'rgba(255,196,107,0)');
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#1c1a17'; x.font = '72px "Instrument Serif"'; x.textAlign = 'left'; x.fillText(MARCA, 96, 180);
+  x.fillStyle = '#7a7269'; x.font = '500 34px Inter'; x.textAlign = 'right'; x.fillText(MOTIVOS[v.motivo], W - 96, 176);
+  // titular
+  const verbo = dueno ? 'He encendido una vela' : 'He acompañado esta vela';
+  const ded = privada ? '' : (v.dedicatoria || '');
+  x.textAlign = 'left'; x.fillStyle = '#1c1a17'; x.font = '112px "Instrument Serif"';
+  let y = 420;
+  const lineas = (txt, font, color, maxW) => {
+    x.font = font; x.fillStyle = color;
+    const words = txt.split(' '); let line = '';
+    for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { x.fillText(line, 96, y); y += 120; line = w; } else line = t; }
+    if (line) { x.fillText(line, 96, y); y += 120; }
+  };
+  lineas(verbo, '112px "Instrument Serif"', '#1c1a17', W - 192);
+  if (ded) lineas(ded.toLowerCase().startsWith('por') ? ded : ded, 'italic 112px "Instrument Serif"', '#a8741a', W - 192);
+  // vela
+  const cx = W / 2, base = 1500;
+  x.fillStyle = '#f6f1e9'; x.strokeStyle = 'rgba(0,0,0,.08)'; x.lineWidth = 3;
+  const bw = 120, bh = 360;
+  x.beginPath(); x.roundRect(cx - bw / 2, base - bh, bw, bh, 14); x.fill(); x.stroke();
+  x.fillStyle = '#3b3128'; x.fillRect(cx - 4, base - bh - 26, 8, 26);
+  x.save(); x.translate(cx, base - bh - 26);
+  x.fillStyle = '#ffb347'; x.beginPath(); x.moveTo(0, -170); x.bezierCurveTo(40, -110, 64, -70, 64, -40); x.arc(0, -40, 64, 0, Math.PI); x.bezierCurveTo(-64, -70, -40, -110, 0, -170); x.fill();
+  x.fillStyle = '#fff1cf'; x.beginPath(); x.moveTo(0, -100); x.bezierCurveTo(16, -70, 30, -50, 30, -30); x.arc(0, -30, 30, 0, Math.PI); x.bezierCurveTo(-30, -50, -16, -70, 0, -100); x.fill();
+  x.restore();
+  // velitas a los lados
+  [[cx - 230, 0.5], [cx + 230, 0.6], [cx - 360, 0.38], [cx + 350, 0.42]].forEach(([px, s]) => {
+    const h = 360 * s, w = 46;
+    x.fillStyle = '#f6f1e9'; x.beginPath(); x.roundRect(px - w / 2, base - h, w, h, 8); x.fill(); x.stroke();
+    x.fillStyle = '#ffb347'; x.beginPath(); x.ellipse(px, base - h - 34, 16, 30, 0, 0, Math.PI * 2); x.fill();
+    x.fillStyle = '#fff1cf'; x.beginPath(); x.ellipse(px, base - h - 26, 7, 14, 0, 0, Math.PI * 2); x.fill();
+  });
+  x.textAlign = 'center';
+  if (!privada) {
+    x.fillStyle = '#5f5850'; x.font = '40px Inter';
+    x.fillText(v.apoyos ? `${num(v.apoyos)} ${v.apoyos === 1 ? 'persona la acompaña' : 'personas la acompañan'}` : 'Acompáñala con tu vela', cx, 1640);
+    const url = urlVela(v.slug).replace(/^https?:\/\//, '');
+    x.font = '600 38px Inter'; const tw = x.measureText(url).width + 96;
+    x.fillStyle = '#1c1a17'; x.beginPath(); x.roundRect(cx - tw / 2, 1700, tw, 96, 48); x.fill();
+    x.fillStyle = '#fff'; x.fillText(url, cx, 1762);
+  } else {
+    x.fillStyle = '#5f5850'; x.font = '40px Inter'; x.fillText('Mi deseo es solo mío.', cx, 1680);
+  }
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const file = new File([blob], 'mi-vela.png', { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: MARCA, text: privada ? 'He encendido una vela.' : `Acompaña esta vela: ${urlVela(v.slug)}` });
+      return;
+    }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mi-vela.png'; a.click();
+  toast('Imagen descargada');
+}
+
+route();
+</script>
+</body>
+</html>
