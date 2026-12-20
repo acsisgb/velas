@@ -355,6 +355,33 @@ const S = (() => {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
 
+  /* Goteo de cera: un reborde suave arriba y unas pocas gotas que bajan por el lateral */
+  function goteo(r, h, mat, seed) {
+    const g = new THREE.Group();
+    let k = Math.floor(seed * 1e5) || 7; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(r * .965, .016, 10, 64), mat);
+    lip.rotation.x = Math.PI / 2; lip.position.y = h - .012; lip.castShadow = true; g.add(lip);
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * .9;
+      const len = .1 + rnd() * .26;             // gotas cortas y largas, ninguna exagerada
+      const w = .036 + rnd() * .018;
+      const drip = new THREE.Mesh(new THREE.CapsuleGeometry(w, len, 6, 12), mat);
+      drip.scale.set(1, 1, .42);                // aplastada contra la vela
+      const rr = r - w * .06;
+      drip.position.set(Math.cos(a) * rr, h - .03 - len / 2, Math.sin(a) * rr);
+      drip.rotation.y = -a + Math.PI / 2;
+      drip.castShadow = true;
+      // gotita final un poco más gruesa
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(w * 1.18, 12, 10), mat);
+      bead.scale.set(1, 1.1, .5);
+      bead.position.set(Math.cos(a) * rr, h - .03 - len - w * .25, Math.sin(a) * rr);
+      bead.rotation.y = -a + Math.PI / 2;
+      g.add(drip, bead);
+    }
+    return g;
+  }
+
   /* Construye una vela del tipo pedido; devuelve grupo, llama, luz y materiales con brillo */
   function buildCandle(tipo, s = 1, seed = Math.random()) {
     const g = new THREE.Group(); const glows = [];
@@ -380,6 +407,7 @@ const S = (() => {
       glows.push(wm.userData.glow);
       const body = new THREE.Mesh(candleGeo(r, h), wm); body.castShadow = true; body.receiveShadow = true;
       g.add(body, wick(h)); top = h; flameSize = thin ? .42 : .62;
+      if (!thin && s >= .9) g.add(goteo(r, h, wm, seed));
     }
     const flame = makeFlame(flameSize, seed); flame.position.y = top + .05; g.add(flame);
     g.scale.setScalar(s);
