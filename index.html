@@ -186,6 +186,12 @@ textarea.field{height:96px;padding:16px;resize:none;line-height:1.4}
 .tabs{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:16px}
 .tabs::-webkit-scrollbar{display:none}
 .chip{flex:none;height:40px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:500;transition:background .2s,color .2s}
+.tabs.sm{padding-top:8px}.tabs.sm .chip{height:32px;padding:0 12px;font-size:13px}
+.bar > div{display:flex;justify-content:center;align-items:center;min-width:0}
+.seg{justify-self:center;display:inline-flex;gap:4px;padding:4px;border-radius:99px;background:var(--surface)}
+.seg a{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:600;color:var(--soft);transition:background .2s,color .2s}
+.seg a svg{width:16px;height:16px}
+.seg a[aria-current]{background:#fff;color:var(--ink);box-shadow:0 2px 8px #1c1a1714}
 .chip[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
 .card{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:var(--surface)}
 .card .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -266,6 +272,8 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>',
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>',
+  una: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/></svg>',
+  lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',
   up: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"/></svg>',
   next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>',
   lock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>',
@@ -585,8 +593,7 @@ function abrirMenu() {
     <nav>
       <a href="#/">Inicio</a>
       <a href="#/encender">Encender una vela</a>
-      <a href="#/descubrir">Acompañar velas</a>
-      <a href="#/velas">Velas encendidas</a>
+      <a href="#/velas">Acompañar velas</a>
       <a href="#/mis">Mis velas <small>${n || ''}</small></a>
       <button id="como">Cómo funciona</button>
     </nav>
@@ -648,8 +655,8 @@ function route() {
   const m = h.match(/^\/v\/([a-z0-9]{6,12})(?:\?k=([a-f0-9]{16,64}))?/);
   if (m) { if (m[2]) { guardarMia(m[1], m[2]); history.replaceState(null, '', '#/v/' + m[1]); } return paginaVela(m[1], h.includes('?compartir')); }
   if (h.startsWith('/encender')) return paso1();
-  if (h.startsWith('/velas')) return explorar();
-  if (h.startsWith('/descubrir')) return descubrir();
+  if (h.startsWith('/velas/lista')) return explorar();
+  if (h.startsWith('/velas') || h.startsWith('/descubrir')) return descubrir();
   if (h.startsWith('/mis')) return mis();
   return portada();
 }
@@ -667,7 +674,7 @@ function portada() {
         <p class="count" id="hoy">&nbsp;</p>
         <div class="pair">
           <a class="btn" href="#/encender">Enciende tu vela</a>
-          <a class="btn ghost sm" href="#/descubrir">Acompaña una vela</a>
+          <a class="btn ghost sm" href="#/velas">Acompaña una vela</a>
         </div>
       </div>
     </main></div>`);
@@ -1005,18 +1012,20 @@ function hojaCompartirDueno(v, token, onSave, recien) {
 let orden = 'ahora';
 function explorar() {
   scene3d.fade(true);
-  pintar(`${bar()}
+  pintar(`${bar('back', modos('lista'))}
     <main class="screen view">
-      <div class="head" style="text-align:left"><h1>Velas encendidas</h1></div>
-      <div class="tabs" role="tablist">${[['ahora', 'Ahora'], ['mas', 'Más acompañadas'], ['recientes', 'Recientes']].map(([k, t]) => `<button class="chip" role="tab" aria-pressed="${orden === k}" data-o="${k}">${t}</button>`).join('')}</div>
+      <div class="tabs" style="padding-top:8px">${ORDENES.map(([k, t]) => `<button class="chip" aria-pressed="${orden === k}" data-o="${k}">${t}</button>`).join('')}</div>
+      <div class="tabs sm">${[['', 'Todas'], ...Object.entries(MOTIVOS)].map(([k, t]) => `<button class="chip" aria-pressed="${filtroMotivo === k}" data-m="${k}">${t}</button>`).join('')}</div>
       <div class="list" id="lista"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     </main>`, { fade: true });
+  $('#atras').onclick = () => location.hash = '#/';
   ui.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { orden = b.dataset.o; ui.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-pressed', x === b)); cargar(); });
+  ui.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { filtroMotivo = b.dataset.m; ui.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); cargar(); });
   const mini = `<div class="mini">${ICON.flame}<i></i></div>`;
   async function cargar() {
     const el = $('#lista'); let rows;
-    try { rows = await rpc('explorar', { p_orden: orden, p_motivo: null, p_limite: 30 }); } catch { el.innerHTML = '<p class="empty">No se han podido cargar las velas.</p>'; return; }
-    if (!rows.length) { el.innerHTML = `<p class="empty">Aún no hay velas públicas.<br><a href="#/encender">Enciende la primera</a></p>`; return; }
+    try { rows = await rpc('explorar', { p_orden: orden, p_motivo: filtroMotivo || null, p_limite: 50 }); } catch { el.innerHTML = '<p class="empty">No se han podido cargar las velas.</p>'; return; }
+    if (!rows.length) { el.innerHTML = filtroMotivo ? '<p class="empty">No hay velas con ese motivo.</p>' : `<p class="empty">Aún no hay velas públicas.<br><a href="#/encender">Enciende la primera</a></p>`; return; }
     const ya = apoyadas();
     el.innerHTML = rows.map(v => `<article class="card">${mini}
       <a class="who" href="#/v/${v.slug}"><span class="ded">${esc(v.dedicatoria || MOTIVOS[v.motivo])}</span><span class="m">${num(v.apoyos)} ${v.motivo === 'memoria' ? 'lo recuerdan' : 'acompañan'} · ${MOTIVOS[v.motivo]}</span></a>
@@ -1061,21 +1070,30 @@ function tutorialHold(hold) {
   addEventListener('pointerdown', fin, true); addEventListener('hashchange', fin);
 }
 
+const enSwipe = () => /^#\/(velas|descubrir)\/?$/.test(location.hash);
+/* Una sola sección «Acompañar» con dos modos: una a una (deslizando) o en lista con filtros.
+   El orden y el motivo elegidos se comparten entre los dos modos. */
+let filtroMotivo = '';
+const modos = actual => `<div class="seg" role="tablist" aria-label="Modo de ver las velas">
+  <a href="#/velas" role="tab" ${actual === 'una' ? 'aria-current="page"' : ''}>${ICON.una}Una a una</a>
+  <a href="#/velas/lista" role="tab" ${actual === 'lista' ? 'aria-current="page"' : ''}>${ICON.lista}Lista</a></div>`;
+const ORDENES = [['ahora', 'Ahora'], ['mas', 'Más acompañadas'], ['recientes', 'Recientes']];
+
 /* ---------- DESCUBRIR: una vela tras otra, deslizando ---------- */
 async function descubrir() {
   scene3d.setTipo('blanca', true);
-  pintar(`${bar('back', '<span class="pos" id="pos"></span>')}
+  pintar(`${bar('back', modos('una'))}
     <main class="screen view">
       <div class="head" id="dh"><h1>&nbsp;</h1></div>
       <div class="space"></div>
       <div class="foot" id="df"><div class="skel" style="height:56px"></div></div>
     </main>`);
-  $('#atras').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
+  $('#atras').onclick = () => location.hash = '#/';
   let rows;
-  try { rows = await rpc('explorar', { p_orden: 'ahora', p_motivo: null, p_limite: 50 }); } catch { rows = null; }
-  if (!location.hash.startsWith('#/descubrir')) return;
+  try { rows = await rpc('explorar', { p_orden: orden, p_motivo: filtroMotivo || null, p_limite: 50 }); } catch { rows = null; }
+  if (!enSwipe()) return;
   if (!rows || !rows.length) {
-    $('#dh').innerHTML = `<h1>${rows ? 'Aún no hay velas públicas' : 'No se han podido cargar'}</h1>`;
+    $('#dh').innerHTML = `<h1>${rows ? (filtroMotivo ? 'No hay velas con ese motivo' : 'Aún no hay velas públicas') : 'No se han podido cargar'}</h1>`;
     $('#df').innerHTML = `<a class="btn" href="#/encender">Enciende la primera</a>`; return;
   }
   // primero las que aún no has acompañado
@@ -1085,8 +1103,8 @@ async function descubrir() {
 
   function pintarVela(dir) {
     const v = rows[i], ya = apoyadas().includes(v.slug), anim = '';
-    $('#pos').textContent = `${i + 1} / ${rows.length}`;
     $('#dh').innerHTML = `<div class="${anim}" style="display:flex;flex-direction:column;gap:8px">
+      <p class="pos">${i + 1} de ${rows.length}${orden !== 'ahora' || filtroMotivo ? ' · ' + [orden !== 'ahora' ? ORDENES.find(o => o[0] === orden)[1] : '', filtroMotivo ? MOTIVOS[filtroMotivo] : ''].filter(Boolean).join(', ') : ''}</p>
       <p class="kicker">${v.autor ? 'La vela de ' + esc(v.autor) : MOTIVOS[v.motivo]}</p>
       <h1><a href="#/v/${v.slug}">${esc(v.dedicatoria || NOMBRE[v.tipo] || 'Una vela')}</a></h1>${textoFecha(v) ? `<p class="sub">${textoFecha(v)}</p>` : ''}</div>`;
     $('#df').innerHTML = `<p class="count ${anim}" id="cnt">${textoApoyos(v)}</p>
@@ -1133,11 +1151,11 @@ async function descubrir() {
     }, 220);
   }
   i = 0; scene3d.set('altar', escena(rows[0])); pintarVela();
-  if (!store.get('tuto', false)) setTimeout(() => location.hash.startsWith('#/descubrir') && tutorial(), 900);
+  if (!store.get('tuto', false)) setTimeout(() => enSwipe() && tutorial(), 900);
 
   // gesto: se decide el eje en los primeros píxeles; vertical cambia de vela, horizontal gira la peana
   const gl = $('#gl'); let g0 = null;
-  gl.onpointerdown = e => { if (!location.hash.startsWith('#/descubrir') || busy) return; g0 = { x: e.clientX, y: e.clientY, t: performance.now(), eje: null }; window.gestoEje = null; };
+  gl.onpointerdown = e => { if (!enSwipe() || busy) return; g0 = { x: e.clientX, y: e.clientY, t: performance.now(), eje: null }; window.gestoEje = null; };
   gl.onpointermove = e => {
     if (!g0) return;
     const dx = e.clientX - g0.x, dy = e.clientY - g0.y;
@@ -1151,8 +1169,8 @@ async function descubrir() {
     if (Math.abs(dy) > innerHeight * .15 || (vel > .5 && Math.abs(dy) > 30)) ir(dy < 0 ? 1 : -1); else colocar(0, 380);
   };
   let wt = 0;
-  ui.onwheel = gl.onwheel = e => { if (!location.hash.startsWith('#/descubrir') || Date.now() - wt < 600 || Math.abs(e.deltaY) < 20) return; wt = Date.now(); ir(e.deltaY > 0 ? 1 : -1); };
-  onkeydown = e => { if (!location.hash.startsWith('#/descubrir')) return; if (e.key === 'ArrowDown') ir(1); if (e.key === 'ArrowUp') ir(-1); };
+  ui.onwheel = gl.onwheel = e => { if (!enSwipe() || Date.now() - wt < 600 || Math.abs(e.deltaY) < 20) return; wt = Date.now(); ir(e.deltaY > 0 ? 1 : -1); };
+  onkeydown = e => { if (!enSwipe()) return; if (e.key === 'ArrowDown') ir(1); if (e.key === 'ArrowUp') ir(-1); };
 }
 
 /* ---------- MIS VELAS ---------- */
