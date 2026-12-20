@@ -2,10 +2,12 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Una vela · Enciende una vela, pide un deseo</title>
 <meta name="description" content="Enciende una vela con tu deseo en menos de 30 segundos. Tu deseo es solo tuyo; si quieres, comparte tu vela y deja que otros la acompañen.">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta property="og:title" content="Una vela · Enciende una vela, pide un deseo">
 <meta property="og:description" content="Tu deseo es solo tuyo. Si quieres, comparte tu vela y deja que otros la acompañen.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 6c6 12 12 20 12 30a12 12 0 0 1-24 0c0-10 6-18 12-30z' fill='%23ffb347'/%3E%3Cpath d='M32 24c3 6 6 10 6 15a6 6 0 0 1-12 0c0-5 3-9 6-15z' fill='%23fff1cf'/%3E%3C/svg%3E">
@@ -14,189 +16,193 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#ffffff;
-  --ink:#1c1a17;
-  --soft:#5f5850;
-  --muted:#7a7269;
-  --line:#ece7e0;
-  --surface:#f7f5f2;
-  --gold:#a8741a;
-  --wax:#f6f1e9;
-  --wax-2:#efe5d6;
-  --flame:#ffb347;
-  --flame-core:#fff1cf;
-  --e-out:cubic-bezier(.16,1,.3,1);
-  --e-back:cubic-bezier(.34,1.56,.64,1);
-  --serif:"Instrument Serif",Georgia,serif;
-  --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ink:#1c1a17; --soft:#5f5850; --muted:#7a7269; --line:#ece7e0; --surface:#f7f5f2; --gold:#a8741a;
+  --e-out:cubic-bezier(.16,1,.3,1); --e-back:cubic-bezier(.34,1.56,.64,1);
+  --serif:"Instrument Serif",Georgia,serif; --sans:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --safe-t:env(safe-area-inset-top); --safe-b:env(safe-area-inset-bottom);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
-body{min-height:100dvh;-webkit-tap-highlight-color:transparent}
-button,input,textarea{font:inherit;color:inherit}
+html,body{height:100%;overflow:hidden;background:#fff;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input,textarea,select{-webkit-user-select:text;user-select:text}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none}
-a{color:inherit}
-.wrap{max-width:560px;margin:0 auto;padding:0 24px}
-.serif{font-family:var(--serif);font-weight:400}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.noscroll{scrollbar-width:none}.noscroll::-webkit-scrollbar{display:none}
-
-/* ---------- Cabecera ---------- */
-.top{display:flex;align-items:center;justify-content:space-between;height:72px;padding-top:env(safe-area-inset-top)}
-.brand{font-family:var(--serif);font-size:28px;text-decoration:none;letter-spacing:-.01em}
-.top-right{display:flex;align-items:center;gap:8px}
-.live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft)}
-.live i{width:8px;height:8px;border-radius:50%;background:var(--flame);animation:blink 2.4s ease-in-out infinite}
-@keyframes blink{50%{opacity:.35}}
-.back{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;text-decoration:none}
-.back svg{width:16px;height:16px}
-
-/* ---------- Botones ---------- */
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:56px;padding:0 24px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;text-decoration:none;width:100%;transition:scale .35s var(--e-back),opacity .2s}
-.btn:active{scale:.97}
-.btn:disabled{opacity:.35;cursor:default}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.small{height:40px;font-size:14px;padding:0 16px;width:auto}
-.link{background:none;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;padding:8px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--line);font-size:14px;font-weight:500;transition:background .2s,color .2s,border-color .2s}
-.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-.tabs{display:flex;gap:8px;overflow-x:auto}
-.tabs .chip{flex:none}
-
-/* ---------- Vela ---------- */
-.candle{position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:flex-end}
-.flame{transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite;display:block}
-@keyframes flick{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(.94,1.06) rotate(-2deg)}60%{transform:scale(1.04,.96) rotate(2deg)}}
-.wick{width:2px;background:#3b3128;border-radius:1px}
-.wax{border-radius:4px 4px 3px 3px;box-shadow:inset 0 0 0 1px #00000014}
-.glow{position:absolute;left:50%;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#ffc46b55,#ffc46b00);animation:glow 3s ease-in-out infinite;translate:-50% 0}
-@keyframes glow{50%{opacity:.7}}
-.unlit .flame{display:none}
-.pop{animation:pop .7s var(--e-back) both}
-@keyframes pop{from{scale:0}to{scale:1}}
-
-/* ---------- Portada ---------- */
-.hero{position:relative;height:280px;overflow:hidden;margin:0 -24px}
-.hero-field{position:absolute;inset:0}
-.hero-field > .candle{position:absolute}
+a{color:inherit;text-decoration:none}
 [hidden]{display:none!important}
-h1{font-family:var(--serif);font-weight:400;font-size:clamp(44px,12vw,56px);line-height:1;letter-spacing:-.02em}
-h1 em{color:var(--gold)}
-h2{font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.1}
-.lead{font-size:16px;line-height:1.5;color:var(--soft)}
-.stack{display:flex;flex-direction:column}
-.g8{gap:8px}.g16{gap:16px}.g24{gap:24px}.g32{gap:32px}
-.note{font-size:13px;color:var(--muted);text-align:center}
-.card{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:var(--surface)}
-.card .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;text-decoration:none}
-.card .ded{font-family:var(--serif);font-size:20px;line-height:1.2;overflow-wrap:break-word;hyphens:auto}
-.card .meta{font-size:13px;color:var(--muted)}
-.card .mini{flex:none;width:40px;height:72px;display:flex;align-items:flex-end;justify-content:center}
-.accomp{flex:none;height:40px;padding:0 16px;border-radius:99px;border:1px solid var(--ink);font-size:14px;font-weight:600;white-space:nowrap;transition:background .2s,color .2s,scale .35s var(--e-back)}
-.accomp:active{scale:.95}
-.accomp.done{background:var(--ink);color:#fff}
-.empty{padding:24px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:18px}
-.skel{height:104px;border-radius:18px;background:var(--surface);animation:blink 1.6s ease-in-out infinite}
-footer{padding:48px 0 40px;text-align:center;font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* ---------- Pasos ---------- */
-.steps{font-size:13px;color:var(--muted)}
-.stage{position:relative;height:288px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:24px}
-.types{display:flex;gap:8px;overflow-x:auto;padding:4px 24px;margin:0 -24px}
-.type{flex:none;width:72px;height:96px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;transition:border-color .2s,scale .35s var(--e-back)}
-.type[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
-.type:active{scale:.95}
-textarea.wish{width:100%;height:208px;resize:none;padding:24px;border-radius:18px;border:1px solid var(--line);background:#faf8f5;font-family:var(--serif);font-size:24px;line-height:1.3;outline:none;transition:border-color .2s}
+/* Escena 3D a pantalla completa, detrás de todo */
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:opacity .6s var(--e-out)}
+#gl.fade{opacity:0}
+
+/* Capa de interfaz: ocupa exactamente la pantalla, sin scroll */
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;max-width:560px;margin:0 auto}
+#ui > *{pointer-events:auto}
+.bar{flex:none;height:calc(64px + var(--safe-t));padding:var(--safe-t) 16px 0;display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
+.brand{font-family:var(--serif);font-size:26px;letter-spacing:-.01em;grid-column:1/3}
+.icon{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;transition:background .2s,scale .35s var(--e-back)}
+.icon:active{scale:.92;background:var(--surface)}
+.icon svg{width:22px;height:22px}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .3s,width .3s var(--e-out)}
+.dots i.on{background:var(--ink);width:16px;border-radius:3px}
+
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 24px calc(24px + var(--safe-b));pointer-events:none}
+.screen > *{pointer-events:auto}
+.head{flex:none;text-align:center;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.space{flex:1;min-height:0;pointer-events:none}
+.foot{flex:none;display:flex;flex-direction:column;gap:16px;align-items:stretch}
+.view{animation:viewIn .7s var(--e-out) both}
+@keyframes viewIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(34px,10vw,44px);line-height:1.05;letter-spacing:-.02em}
+h1 em{color:var(--gold)}
+.kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.sub{font-size:15px;line-height:1.5;color:var(--soft)}
+.note{font-size:13px;color:var(--muted);text-align:center}
+.count{font-size:15px;color:var(--soft);text-align:center}
+.count b{color:var(--ink);font-weight:600}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:56px;padding:0 24px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:17px;width:100%;transition:scale .35s var(--e-back),opacity .2s}
+.btn:active{scale:.97}
+.btn:disabled{opacity:.3;cursor:default}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn svg{width:22px;height:22px;flex:none}
+.row{display:flex;gap:8px}
+.row > *{flex:1}
+.link{font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;padding:8px;align-self:center}
+
+/* Selector de vela */
+.picker{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
+.picker .name{font-family:var(--serif);font-size:26px;line-height:1.1}
+.picker .desc{font-size:13px;color:var(--muted);margin-top:4px}
+.picker .icon{box-shadow:inset 0 0 0 1px var(--line)}
+.pips{display:flex;gap:8px;justify-content:center}
+.pips i{width:6px;height:6px;border-radius:50%;background:var(--line);transition:background .3s}
+.pips i.on{background:var(--ink)}
+
+/* Deseo */
+.wishbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding-top:16px}
+textarea.wish{flex:1;min-height:120px;width:100%;resize:none;padding:24px;border-radius:18px;border:1px solid var(--line);background:#faf8f5;font-family:var(--serif);font-size:26px;line-height:1.3;outline:none;transition:border-color .2s}
 textarea.wish:focus{border-color:var(--ink)}
+.meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.lock{display:flex;align-items:center;gap:8px}
+.lock svg{width:14px;height:14px}
+.motivo{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--soft)}
+.motivo select{appearance:none;-webkit-appearance:none;height:40px;padding:0 40px 0 16px;border-radius:99px;border:1px solid var(--line);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1a17' stroke-width='1.6'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 16px center/14px;font-size:14px;font-weight:500;color:var(--ink);outline:none}
+
+/* Botón de mantener pulsado */
+.hold{position:relative;width:88px;height:88px;border-radius:50%;align-self:center;display:grid;place-items:center;background:var(--ink);color:#fff;touch-action:none;transition:scale .35s var(--e-back)}
+.hold svg.flame{width:26px;height:40px}
+.hold .ring{position:absolute;inset:-8px;width:104px;height:104px;pointer-events:none}
+.hold .ring .p{transition:stroke-dashoffset .25s linear}
+.hold.on{scale:.94}
+.hold.on .ring .p{transition:stroke-dashoffset 1s linear;stroke-dashoffset:0!important}
+
+/* Acciones del dueño */
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.act{height:72px;border-radius:18px;background:rgba(247,245,242,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:500;transition:scale .35s var(--e-back)}
+.act:active{scale:.95}
+.act svg{width:22px;height:22px}
+.act b{font-weight:600}
+
+/* Menú lateral */
+.scrim{position:fixed;inset:0;background:rgba(28,26,23,.28);opacity:0;pointer-events:none;transition:opacity .4s var(--e-out);z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(84vw,360px);background:#fff;z-index:21;translate:100% 0;transition:translate .5s var(--e-out);display:flex;flex-direction:column;padding:calc(16px + var(--safe-t)) 24px calc(24px + var(--safe-b))}
+.drawer.on{translate:0 0}
+.drawer .top{display:flex;justify-content:space-between;align-items:center;height:48px;margin-bottom:24px}
+.drawer nav{display:flex;flex-direction:column}
+.drawer nav a,.drawer nav button{display:flex;align-items:center;justify-content:space-between;text-align:left;height:64px;border-bottom:1px solid var(--line);font-family:var(--serif);font-size:26px}
+.drawer nav small{font-family:var(--sans);font-size:13px;color:var(--muted)}
+.drawer .end{margin-top:auto;font-size:13px;color:var(--muted);line-height:1.5;display:flex;flex-direction:column;gap:8px}
+.drawer .end a{text-decoration:underline;text-underline-offset:4px;color:var(--soft)}
+
+/* Hoja inferior */
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:88dvh;background:#fff;border-radius:24px 24px 0 0;z-index:21;translate:0 105%;transition:translate .5s var(--e-out);display:flex;flex-direction:column;box-shadow:0 -1px 0 var(--line)}
+.sheet.on{translate:0 0}
+.sheet .grab{flex:none;height:32px;display:grid;place-items:center}
+.sheet .grab i{width:40px;height:4px;border-radius:2px;background:var(--line)}
+.sheet .body{overflow:auto;padding:0 24px calc(24px + var(--safe-b));display:flex;flex-direction:column;gap:16px}
+.sheet h2{font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.1}
 .field{width:100%;height:56px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:#faf8f5;font-size:16px;outline:none;transition:border-color .2s}
 .field:focus{border-color:var(--ink)}
 .field.serif{font-family:var(--serif);font-size:20px}
-textarea.field{height:104px;padding:16px;resize:none;line-height:1.4}
-.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
-.lock{display:flex;align-items:center;gap:8px}
-.lock svg{width:14px;height:14px}
-label.lab{font-size:14px;font-weight:600}
-.hint{font-size:12px;color:var(--muted);line-height:1.4}
-
-/* Mantener pulsado */
-.hold{position:relative;width:240px;height:340px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;touch-action:none;user-select:none;-webkit-user-select:none;margin:0 auto}
-.ring{position:absolute;left:50%;width:96px;height:96px;margin-left:-48px;pointer-events:none}
-.ring circle.p{transition:stroke-dashoffset .2s linear}
-.holding .ring circle.p{transition:stroke-dashoffset 1s linear;stroke-dashoffset:0!important}
-
-/* Opciones de visibilidad */
-.opt{display:flex;gap:16px;text-align:left;padding:16px;border-radius:18px;border:1px solid var(--line);width:100%;transition:border-color .2s,background .2s}
-.opt[aria-checked="true"]{border-color:var(--gold);background:#fbf6ec}
-.opt .dot{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #c9c1b7;margin-top:2px;display:grid;place-items:center}
-.opt[aria-checked="true"] .dot{border-color:var(--gold)}
-.opt[aria-checked="true"] .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--gold)}
+textarea.field{height:96px;padding:16px;resize:none;line-height:1.4}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:16px;align-items:center;text-align:left;padding:16px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .2s,background .2s}
+.opt[aria-checked="true"]{box-shadow:inset 0 0 0 2px var(--ink);background:var(--surface)}
 .opt b{display:block;font-size:16px;font-weight:600}
-.opt span{display:block;font-size:13px;color:var(--muted);line-height:1.4;margin-top:4px}
-
-/* Página de una vela */
-.altar{position:relative;height:340px;margin:0 -24px;overflow:hidden}
-.altar > .candle{position:absolute}
-.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);text-align:center}
-.center{text-align:center}
-.count{font-size:16px;color:var(--soft);text-align:center}
-.count b{color:var(--ink);font-weight:600}
-.private{padding:24px;border-radius:18px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
-.private .wishtxt{font-family:var(--serif);font-size:24px;line-height:1.3;overflow-wrap:anywhere}
-.msg{padding:16px;border-radius:14px;border:1px solid var(--line);display:flex;flex-direction:column;gap:4px}
+.opt span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.hint{font-size:12px;color:var(--muted);line-height:1.4}
+.wishtxt{font-family:var(--serif);font-size:28px;line-height:1.3;overflow-wrap:anywhere}
+.msg{padding:16px;border-radius:14px;background:var(--surface);display:flex;flex-direction:column;gap:4px}
 .msg p{font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .msg small{font-size:12px;color:var(--muted)}
-.share{display:flex;flex-direction:column;gap:8px}
-.donate{padding:24px;border-radius:18px;border:1px solid var(--line);text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
-.donate p{font-size:14px;color:var(--soft);line-height:1.5}
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));translate:-50% 24px;opacity:0;background:var(--ink);color:#fff;font-size:14px;padding:12px 16px;border-radius:99px;transition:opacity .3s,translate .4s var(--e-out);pointer-events:none;z-index:9;white-space:nowrap}
-.toast.on{opacity:1;translate:-50% 0}
 
-.view{animation:viewIn .6s var(--e-out) both}
-@keyframes viewIn{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+/* Listas (Velas encendidas, Mis velas): única zona con scroll interno */
+.list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:16px 0 8px;margin:0 -4px;padding-inline:4px;-webkit-overflow-scrolling:touch}
+.tabs{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-top:16px}
+.tabs::-webkit-scrollbar{display:none}
+.chip{flex:none;height:40px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px;font-weight:500;transition:background .2s,color .2s}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
+.card{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:var(--surface)}
+.card .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.card .ded{font-family:var(--serif);font-size:20px;line-height:1.2;overflow-wrap:break-word}
+.card .m{font-size:13px;color:var(--muted)}
+.card .mini{flex:none;width:24px;display:flex;flex-direction:column;align-items:center}
+.card .mini svg{width:12px;height:20px}
+.card .mini i{width:12px;height:28px;border-radius:3px;background:#f3ede4;box-shadow:inset 0 0 0 1px #00000014}
+.acc{flex:none;height:40px;padding:0 16px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--ink);font-size:14px;font-weight:600;transition:background .2s,color .2s}
+.acc.done{background:var(--ink);color:#fff}
+.empty{padding:32px 24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.5}
+.empty a{text-decoration:underline;text-underline-offset:4px}
+.skel{flex:none;height:88px;border-radius:18px;background:var(--surface);animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.45}}
+
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));translate:-50% 24px;opacity:0;background:var(--ink);color:#fff;font-size:14px;padding:12px 16px;border-radius:99px;transition:opacity .3s,translate .4s var(--e-out);pointer-events:none;z-index:30;white-space:nowrap}
+.toast.on{opacity:1;translate:-50% 0}
 </style>
 </head>
 <body>
-<main id="app" class="wrap"></main>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="ui"></div>
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Menú" aria-hidden="true"></aside>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-hidden="true"><div class="grab"><i></i></div><div class="body" id="sheetBody"></div></section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
 /* =========================================================
    CONFIGURACIÓN
    ========================================================= */
-const MARCA = 'Una vela';                       // nombre provisional: cámbialo aquí
-const DONACION_URL = '';                        // tu enlace de Ko-fi o Buy Me a Coffee; vacío = no se muestra
+const MARCA = 'Una vela';                 // nombre provisional
+const DONACION_URL = '';                  // enlace de Ko-fi / Buy Me a Coffee; vacío = no aparece
 const SUPABASE_URL = 'https://qypdfiavcjrtxqwdtwcv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_wAzaGXCVOXX6DDx82je3xQ_ejqwybuA'; // pública: la privacidad la protege la base de datos
 
-/* Llamar a una función de la base de datos (RPC = «llamada a procedimiento remoto») */
 async function rpc(fn, args = {}) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify(args)
-  });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
   if (!r.ok) throw new Error(fn + ' ' + r.status);
-  const t = await r.text();
-  return t ? JSON.parse(t) : null;
+  const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 
-/* =========================================================
-   DATOS FIJOS
-   ========================================================= */
-const TIPOS = {
-  blanca: { nombre: 'Vela blanca', trad: 'Para cualquier deseo' },
-  vaso:   { nombre: 'Vela en vaso', trad: 'Para recordar a alguien' },
-  cumple: { nombre: 'Vela de cumpleaños', trad: 'Para celebrar' },
-  roja:   { nombre: 'Lamparilla roja', trad: 'Como en las iglesias' }
-};
+const TIPOS = [
+  ['blanca', 'Vela blanca', 'Para cualquier deseo'],
+  ['vaso', 'Vela en vaso', 'Para recordar a alguien'],
+  ['roja', 'Lamparilla roja', 'Como en las iglesias'],
+  ['cumple', 'Vela de cumpleaños', 'Para celebrar']
+];
+const NOMBRE = Object.fromEntries(TIPOS.map(t => [t[0], t[1]]));
 const MOTIVOS = { deseo: 'Deseo', alguien: 'Por alguien', memoria: 'En memoria', gracias: 'Gracias', oracion: 'Oración' };
 
 /* =========================================================
    UTILIDADES
    ========================================================= */
 const $ = (s, el = document) => el.querySelector(s);
-const app = $('#app');
+const ui = $('#ui');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const store = {
   get(k, d) { try { const v = localStorage.getItem('unavela:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -204,480 +210,703 @@ const store = {
 };
 const misVelas = () => store.get('mias', []);
 const tokenDe = slug => (misVelas().find(v => v.slug === slug) || {}).token;
-function guardarMia(slug, token) {
-  const l = misVelas().filter(v => v.slug !== slug);
-  l.unshift({ slug, token, t: Date.now() });
-  store.set('mias', l.slice(0, 50));
-}
+const guardarMia = (slug, token) => store.set('mias', [{ slug, token, t: Date.now() }, ...misVelas().filter(v => v.slug !== slug)].slice(0, 50));
 const apoyadas = () => store.get('apoyadas', []);
 const marcarApoyada = slug => store.set('apoyadas', [...new Set([slug, ...apoyadas()])].slice(0, 500));
 const num = n => Number(n || 0).toLocaleString('es-ES');
 const vib = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2400); }
 const urlVela = slug => `${location.origin}${location.pathname}#/v/${slug}`;
-const back = (href = '#/') => `<a class="back" href="${href}" aria-label="Volver"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></a>`;
-const lockIcon = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>`;
+async function copiar(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg); } catch { prompt('Copia este enlace:', t); } }
 
-/* Dibujo de una vela según su tipo. s = escala (1 = tamaño medio) */
-function vela(tipo = 'blanca', s = 1, { lit = true, delay = 0, extra = '' } = {}) {
-  const fw = Math.round(14 * s), fh = Math.round(23 * s);
-  const flame = `<svg class="flame" width="${fw}" height="${fh}" viewBox="0 0 24 40" aria-hidden="true" style="animation-delay:${delay}s"><path d="M12 2C16 10 20 16 20 24a8 8 0 0 1-16 0c0-8 4-14 8-22z" fill="var(--flame)"/><path d="M12 14c2 4 4 7 4 11a4 4 0 0 1-8 0c0-4 2-7 4-11z" fill="var(--flame-core)"/></svg>`;
-  let body = '';
-  if (tipo === 'vaso') {
-    body = `<div style="position:relative;width:${Math.round(30 * s)}px;height:${Math.round(36 * s)}px;border-radius:${Math.round(4 * s)}px ${Math.round(4 * s)}px ${Math.round(10 * s)}px ${Math.round(10 * s)}px;background:#ffffffb3;box-shadow:inset 0 0 0 1px #0000001f;display:flex;align-items:flex-end;justify-content:center;overflow:hidden"><div style="width:100%;height:70%;background:var(--wax-2)"></div></div>`;
-    return `<div class="candle ${lit ? '' : 'unlit'}" ${extra}>${flame}<div class="wick" style="height:${Math.max(2, Math.round(3 * s))}px;margin-bottom:${-Math.round(30 * s)}px;position:relative;z-index:1"></div>${body}</div>`;
+const ICON = {
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l-6 6 6 6"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6l6 6-6 6"/></svg>',
+  lock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 8.5L12 4l4.5 4.5M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
+  wish: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  msgs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/></svg>',
+  flame: '<svg class="flame" viewBox="0 0 24 40" aria-hidden="true"><path d="M12 2C16 10 20 16 20 24a8 8 0 0 1-16 0c0-8 4-14 8-22z" fill="#ffb347"/><path d="M12 14c2 4 4 7 4 11a4 4 0 0 1-8 0c0-4 2-7 4-11z" fill="#fff1cf"/></svg>'
+};
+
+/* =========================================================
+   ESCENA 3D (Three.js)
+   ========================================================= */
+const S = (() => {
+  const canvas = $('#gl');
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  } catch { return null; }
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#ffffff');
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+
+  /* Luz: cielo suave + una luz principal que dibuja las sombras sobre la peana */
+  scene.add(new THREE.HemisphereLight('#ffffff', '#efe9e1', 2.3));
+  const key = new THREE.DirectionalLight('#fff7ee', 1.5);
+  key.position.set(-3, 8, 4);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.camera.left = -5; key.shadow.camera.right = 5; key.shadow.camera.top = 5; key.shadow.camera.bottom = -5;
+  key.shadow.radius = 6; key.shadow.bias = -0.0004;
+  scene.add(key);
+
+  /* Peana tipo terrazo */
+  const tex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d');
+    x.fillStyle = '#f8f6f2'; x.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 1400; i++) { x.fillStyle = ['#e2dbd0', '#d8d0c4', '#ebe5dc', '#cfc6b9'][i % 4]; x.globalAlpha = .32; const r = Math.random() * 3 + .6; x.beginPath(); x.arc(Math.random() * 512, Math.random() * 512, r, 0, 7); x.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); return t;
+  })();
+  const turntable = new THREE.Group(); scene.add(turntable);
+  const plinthMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: tex, roughness: .85 });
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, .28, 96), plinthMat);
+  plinth.position.y = -.14; plinth.receiveShadow = true; turntable.add(plinth);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.ShadowMaterial({ opacity: .06 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -.28; floor.receiveShadow = true; scene.add(floor);
+  const content = new THREE.Group(); turntable.add(content);
+
+  /* ---------- Llama: shader con ruido (forma de gota, núcleo, base azulada y parpadeo) ---------- */
+  const flameVS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+  const flameFS = `
+    precision highp float;
+    varying vec2 vUv; uniform float uTime; uniform float uSeed; uniform float uOn;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+      return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+    float fbm(vec2 p){ float v = 0.0, a = .5; for(int i=0;i<4;i++){ v += a*n(p); p *= 2.03; a *= .5; } return v; }
+    void main(){
+      float t = uTime * 1.6 + uSeed * 10.0;
+      float y = (vUv.y - 0.06) / 0.9;                   // 0 en la mecha, 1 en la punta
+      // vaivén suave y turbulencia que crece hacia la punta
+      float sway = (n(vec2(t*0.7, uSeed)) - .5) * 0.10 * y * y;
+      float turb = (fbm(vec2(vUv.x*3.0, vUv.y*4.0 - t*2.2)) - .5) * 0.16 * pow(max(y,0.0), 1.4);
+      float x = vUv.x - .5 - sway - turb;
+      // altura viva: la llama se estira y encoge un poco
+      float hgt = 0.86 + 0.12 * fbm(vec2(t*1.3, uSeed*3.0));
+      float yy = y / hgt;
+      // perfil de gota: base redonda, punta afilada
+      float w = 0.2 * pow(max(sin(3.14159 * pow(clamp(yy,0.0,1.0), 0.58)), 0.0), 0.95) * (1.0 - 0.25*yy);
+      float d = abs(x) / max(w, 1e-4);
+      float body = smoothstep(1.0, 0.55, d) * smoothstep(0.0, 0.05, yy) * (1.0 - smoothstep(0.82, 1.0, yy));
+      // colores: borde naranja, cuerpo amarillo, núcleo casi blanco, base azulada
+      vec3 orange = vec3(1.0, 0.44, 0.07);
+      vec3 yellow = vec3(1.0, 0.74, 0.24);
+      vec3 core = vec3(1.0, 0.97, 0.88);
+      vec3 col = mix(orange, yellow, smoothstep(1.0, 0.45, d));
+      col = mix(col, core, smoothstep(0.42, 0.0, d) * smoothstep(0.62, 0.12, yy));
+      float blue = smoothstep(0.22, 0.0, yy) * smoothstep(0.2, 0.9, d);
+      col = mix(col, vec3(0.42, 0.55, 1.0), blue * 0.75);
+      float a = body * (0.9 - blue * 0.35);
+      // aura cálida muy sutil alrededor
+      float halo = smoothstep(2.2, 0.8, d) * smoothstep(0.0, 0.2, yy) * (1.0 - smoothstep(0.6, 1.1, yy)) * 0.12;
+      a = max(a, halo);
+      col = mix(vec3(1.0,0.62,0.25), col, step(halo, a - 0.001) + body);
+      gl_FragColor = vec4(col, a * uOn);
+    }`;
+  const flameGeo = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
+  function makeFlame(size, seed) {
+    const m = new THREE.ShaderMaterial({ vertexShader: flameVS, fragmentShader: flameFS, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 }, uSeed: { value: seed }, uOn: { value: 0 } } });
+    const f = new THREE.Mesh(flameGeo, m);
+    f.scale.set(size * .78, size, 1);
+    f.renderOrder = 10;
+    return f;
   }
-  if (tipo === 'roja') {
-    body = `<div class="wax" style="width:${Math.round(26 * s)}px;height:${Math.round(32 * s)}px;border-radius:${Math.round(4 * s)}px ${Math.round(4 * s)}px ${Math.round(10 * s)}px ${Math.round(10 * s)}px;background:#b8322a;opacity:.92"></div>`;
-    return `<div class="candle ${lit ? '' : 'unlit'}" ${extra}>${flame}<div class="wick" style="height:${Math.max(2, Math.round(3 * s))}px"></div>${body}</div>`;
+
+  /* ---------- Cera con brillo interior cerca de la llama (falso subsurface) ---------- */
+  function waxMat(color, top) {
+    const m = new THREE.MeshStandardMaterial({ color, roughness: .55 });
+    m.userData.glow = { value: 0 };
+    m.onBeforeCompile = sh => {
+      sh.uniforms.uGlow = m.userData.glow; sh.uniforms.uTop = { value: top };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY; uniform float uGlow; uniform float uTop;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0,0.55,0.22) * uGlow * smoothstep(uTop - 0.45, uTop, vY) * 0.55;');
+    };
+    return m;
   }
-  const w = tipo === 'cumple' ? 7 : 16, h = tipo === 'cumple' ? 40 : 52;
-  const bg = tipo === 'cumple' ? 'repeating-linear-gradient(160deg,#f3c8d6 0 6px,#fff 6px 10px)' : 'var(--wax)';
-  body = `<div class="wax" style="width:${Math.round(w * s)}px;height:${Math.round(h * s)}px;background:${bg}"></div>`;
-  return `<div class="candle ${lit ? '' : 'unlit'}" ${extra}>${flame}<div class="wick" style="height:${Math.max(2, Math.round(4 * s))}px"></div>${body}</div>`;
+  function candleGeo(r, h) {
+    const p = [[0, 0], [r, 0], [r, h - .05], [r * .97, h - .005], [r * .9, h], [r * .7, h - .03], [r * .3, h - .045], [0, h - .05]].map(([a, b]) => new THREE.Vector2(a, b));
+    return new THREE.LatheGeometry(p, 64);
+  }
+  function wick(h) {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(.012, .016, .12, 8), new THREE.MeshStandardMaterial({ color: '#2b231c', roughness: 1 }));
+    w.position.y = h + .02; w.rotation.z = .12; return w;
+  }
+  const stripes = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 256; const x = c.getContext('2d');
+    x.fillStyle = '#fffaf6'; x.fillRect(0, 0, 64, 256); x.fillStyle = '#f2b7cb';
+    for (let i = -4; i < 20; i++) { x.save(); x.translate(0, i * 24); x.transform(1, -.6, 0, 1, 0, 0); x.fillRect(0, 0, 64, 10); x.restore(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+
+  /* Construye una vela del tipo pedido; devuelve grupo, llama, luz y materiales con brillo */
+  function buildCandle(tipo, s = 1, seed = Math.random()) {
+    const g = new THREE.Group(); const glows = [];
+    let top, flameSize = .62;
+    if (tipo === 'vaso' || tipo === 'roja') {
+      const rojo = tipo === 'roja';
+      const R = rojo ? .36 : .44, H = rojo ? .78 : .95;
+      const glass = new THREE.MeshPhysicalMaterial({ color: rojo ? '#b8322a' : '#ffffff', roughness: .08, metalness: 0, transparent: true, opacity: rojo ? .62 : .2, side: THREE.DoubleSide, clearcoat: 1, clearcoatRoughness: .05, emissive: rojo ? '#7a120a' : '#000000', emissiveIntensity: 0, depthWrite: false });
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(R, R * .9, H, 64, 1, true), glass); cup.position.y = H / 2; cup.castShadow = true;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(R * .9, R * .9, .04, 64), glass); base.position.y = .02;
+      const wm = waxMat('#f4ecdf', H * .62); glows.push(wm.userData.glow);
+      const wax = new THREE.Mesh(candleGeo(R * .88, H * .62), wm); wax.position.y = .04; wax.castShadow = true;
+      top = H * .62 + .04;
+      g.add(wax, cup, base, wick(top - .04 + .0));
+      g.children[3].position.y = top + .02;
+      flameSize = rojo ? .5 : .55;
+      g.userData.glass = glass; g.userData.red = rojo;
+    } else {
+      const thin = tipo === 'cumple';
+      const r = thin ? .07 : .3, h = thin ? 1.15 : 1.55;
+      const wm = thin ? waxMat('#ffffff', h) : waxMat('#f6efe4', h);
+      if (thin) { wm.map = stripes; }
+      glows.push(wm.userData.glow);
+      const body = new THREE.Mesh(candleGeo(r, h), wm); body.castShadow = true; body.receiveShadow = true;
+      g.add(body, wick(h)); top = h; flameSize = thin ? .42 : .62;
+    }
+    const flame = makeFlame(flameSize, seed); flame.position.y = top + .05; g.add(flame);
+    g.scale.setScalar(s);
+    return { g, flame, glows, top: top * s, s };
+  }
+
+  /* ---------- Estado de la escena ---------- */
+  let candles = [];          // { g, flame, glows, light?, lit, on }
+  let mode = 'portada', targetCam = { pos: new THREE.Vector3(0, 2.6, 7.6), look: new THREE.Vector3(0, .8, 0) };
+  let frame = { top: 0, bottom: 0 };
+  const mainLight = new THREE.PointLight('#ffa552', 0, 7, 1.6); scene.add(mainLight);
+  const fillLight = new THREE.PointLight('#ffb066', 0, 9, 1.6); scene.add(fillLight);
+  let spin = 0, spinVel = 0, autoSpin = true, dragging = false;
+
+  function clear() {
+    candles.forEach(c => { content.remove(c.g); c.g.traverse(o => { if (o.geometry && o.geometry !== flameGeo) o.geometry.dispose(); }); });
+    candles = [];
+  }
+  function add(tipo, x, z, s, lit, seed) {
+    const c = buildCandle(tipo, s, seed); c.g.position.set(x, 0, z); c.g.rotation.y = seed * 6.28;
+    content.add(c.g); c.lit = lit; c.on = lit ? 1 : 0; candles.push(c); return c;
+  }
+  /* Velitas alrededor en anillos, colocadas siempre igual para la misma vela */
+  function ring(n, seed0) {
+    let rnd = seed0 * 9301 + 49297; const r = () => (rnd = (rnd * 9301 + 49297) % 233280) / 233280;
+    const out = []; let placed = 0, ringR = 1.05;
+    while (placed < n && ringR < 2.45) {
+      const cap = Math.floor((2 * Math.PI * ringR) / .38);
+      for (let i = 0; i < cap && placed < n; i++) {
+        const a = (i / cap) * Math.PI * 2 + ringR * 1.7 + (r() - .5) * .25;
+        out.push([Math.cos(a) * (ringR + (r() - .5) * .12), Math.sin(a) * (ringR + (r() - .5) * .12), .22 + r() * .16, r()]);
+        placed++;
+      }
+      ringR += .36;
+    }
+    return out;
+  }
+
+  let first = true, plinthTarget = 1;
+  function set(m, opts = {}) {
+    mode = m; clear(); autoSpin = true;
+    if (m === 'portada') {
+      add('blanca', 0, 0, 1, true, .11);
+      ring(14, 3).forEach(([x, z, s, sd]) => add(sd > .8 ? 'vaso' : 'blanca', x, z, s * 1.4, true, sd));
+      targetCam = { pos: new THREE.Vector3(0, 3.7, 11.6), look: new THREE.Vector3(0, .55, 0) }; plinthTarget = 1;
+    } else if (m === 'single') {
+      add(opts.tipo, 0, 0, 1.15, !!opts.lit, .37);
+      targetCam = { pos: new THREE.Vector3(0, 2.5, 8.2), look: new THREE.Vector3(0, .75, 0) }; plinthTarget = .58;
+    } else if (m === 'altar') {
+      add(opts.tipo, 0, 0, 1.05, true, .5);
+      const n = Math.min(70, opts.n || 0);
+      const k = (opts.tipo === 'vaso' || opts.tipo === 'roja') ? .78 : 1.25;
+      ring(n, opts.seed || 1).forEach(([x, z, s, sd]) => add(sd > .85 ? 'vaso' : 'blanca', x, z, s * k, true, sd));
+      const pocas = n < 4;
+      targetCam = pocas ? { pos: new THREE.Vector3(0, 2.7, 8.8), look: new THREE.Vector3(0, .7, 0) } : { pos: new THREE.Vector3(0, 3.9, 11.4), look: new THREE.Vector3(0, .5, 0) };
+      plinthTarget = pocas ? .72 : 1;
+    }
+    if (first) { camera.position.copy(targetCam.pos); tmp.copy(targetCam.look); plinth.scale.set(plinthTarget, 1, plinthTarget); first = false; }
+  }
+  function ignite(i = 0) { const c = candles[i]; if (c) { c.lit = true; c.igniteT = performance.now(); } }
+  function addOne(seed) {
+    const pos = ring(candles.length, 1).at(-1) || [1.1, 0, .3, seed];
+    const c = add('blanca', pos[0], pos[1], .3 * 1.25, false, seed); c.g.scale.setScalar(.001); c.grow = performance.now(); ignite(candles.length - 1);
+  }
+  function setTipo(tipo, lit) { set('single', { tipo, lit }); }
+  function setFrame(top, bottom) { frame = { top, bottom }; resize(); }
+
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // centra la vela entre la cabecera y el bloque inferior de la pantalla
+    const shift = (frame.bottom - frame.top) / 2;
+    camera.setViewOffset(w, h, 0, shift, w, h);
+    // en pantallas estrechas, alejamos un poco la cámara para que quepa la peana
+    camera.zoom = Math.min(1, (w / h) / .62) * (h < 640 ? .9 : 1);
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+
+  /* Arrastrar para girar la peana */
+  let lx = 0;
+  canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; autoSpin = false; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (!dragging) return; const dx = e.clientX - lx; lx = e.clientX; spinVel = dx * .006; spin += spinVel; });
+  const up = () => { if (dragging) { dragging = false; setTimeout(() => autoSpin = true, 2500); } };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+
+  const clock = new THREE.Clock(); const tmp = new THREE.Vector3();
+  function loop() {
+    const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime, now = performance.now();
+    if (autoSpin) spin += dt * .08; else if (!dragging) { spinVel *= .92; spin += spinVel; }
+    turntable.rotation.y = spin;
+    camera.position.lerp(targetCam.pos, .06);
+    const ps = plinth.scale.x + (plinthTarget - plinth.scale.x) * .08; plinth.scale.set(ps, 1, ps);
+    tmp.lerp(targetCam.look, .08); camera.lookAt(tmp);
+
+    let litCount = 0, flick = 0;
+    candles.forEach((c, i) => {
+      if (c.grow) { const k = Math.min(1, (now - c.grow) / 700); const e = 1 + 2.7 * Math.pow(k - 1, 3) + 1.7 * Math.pow(k - 1, 2); c.g.scale.setScalar(Math.max(.001, .375 * e)); if (k >= 1) c.grow = 0; }
+      const target = c.lit ? 1 : 0;
+      if (c.igniteT) { const k = Math.min(1, (now - c.igniteT) / 900); c.on = k < .35 ? k / .35 * 1.25 : 1.25 - .25 * ((k - .35) / .65); if (k >= 1) { c.igniteT = 0; c.on = 1; } }
+      else c.on += (target - c.on) * .1;
+      c.flame.material.uniforms.uTime.value = t;
+      c.flame.material.uniforms.uOn.value = Math.max(0, Math.min(1, c.on));
+      c.flame.scale.y = (c.flame.userData.h ??= c.flame.scale.y) * (.4 + .6 * Math.min(1.2, c.on));
+      const wp = c.flame.getWorldPosition(new THREE.Vector3());
+      c.flame.lookAt(camera.position.x, wp.y, camera.position.z);
+      const f = .82 + .18 * Math.sin(t * 13 + i * 1.7) * Math.sin(t * 7.3 + i);
+      c.glows.forEach(g => g.value = c.on * f);
+      if (c.g.userData.glass) c.g.userData.glass.emissiveIntensity = c.g.userData.red ? c.on * f * .9 : 0;
+      if (c.on > .05) { litCount++; flick += f; }
+    });
+    // luz cálida principal sobre la vela central y una de relleno para el resto
+    const c0 = candles[0];
+    if (c0) {
+      const wp = c0.flame.getWorldPosition(new THREE.Vector3());
+      mainLight.position.copy(wp).add(new THREE.Vector3(0, .15, 0));
+      mainLight.intensity = 9 * Math.max(0, c0.on) * (.85 + .15 * Math.sin(t * 11) * Math.sin(t * 6.1));
+      mainLight.color.set(c0.g.userData.red ? '#ff6a4a' : '#ffa552');
+    } else mainLight.intensity = 0;
+    fillLight.position.set(0, 1.4, 0);
+    fillLight.intensity = Math.min(14, (litCount - 1) * .45) * (flick / Math.max(1, litCount));
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  }
+  resize(); set('portada'); loop();
+
+  return { set, setTipo, ignite, addOne, setFrame, fade: on => canvas.classList.toggle('fade', on), snapshot: () => canvas, render: () => renderer.render(scene, camera) };
+})();
+const scene3d = S || { set() {}, setTipo() {}, ignite() {}, addOne() {}, setFrame() {}, fade() {}, snapshot: () => null, render() {} };
+
+/* Ajusta el encuadre 3D al hueco libre entre la cabecera y el pie de cada pantalla */
+function encuadrar() {
+  requestAnimationFrame(() => {
+    const head = ui.querySelector('.head'), foot = ui.querySelector('.foot');
+    const top = head ? head.getBoundingClientRect().bottom : 64;
+    const bottom = foot ? innerHeight - foot.getBoundingClientRect().top : 0;
+    scene3d.setFrame(top, bottom);
+  });
 }
+addEventListener('resize', encuadrar);
 
-/* Campo de velitas colocado de forma estable (mismas posiciones cada vez) */
-function rnd(seed) { let x = seed % 2147483647; if (x <= 0) x += 2147483646; return () => (x = x * 16807 % 2147483647) / 2147483647; }
-function campo(n, w, h, { seed = 7, evitarCentro = false, tipos = ['blanca'] } = {}) {
-  const r = rnd(seed); let out = '';
-  for (let i = 0; i < n; i++) {
-    let x, y, tries = 0;
-    do { x = r() * (w - 24) + 8; y = 40 + r() * (h - 120); tries++; }
-    while (evitarCentro && Math.abs(x - w / 2) < 44 && y > h * .2 && tries < 20);
-    const s = .45 + (y / h) * .45;
-    const t = tipos[i % tipos.length];
-    out += vela(t, s, { delay: (r() * 1.6).toFixed(2), extra: `style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;z-index:${Math.round(y)}"` });
-  }
-  return out;
+/* =========================================================
+   MENÚ LATERAL Y HOJAS
+   ========================================================= */
+const drawer = $('#drawer'), scrim = $('#scrim'), sheet = $('#sheet');
+function abrirMenu() {
+  const n = misVelas().length;
+  drawer.innerHTML = `
+    <div class="top"><span class="brand" style="grid-column:auto">${MARCA}</span><button class="icon" id="cerrar" aria-label="Cerrar menú">${ICON.close}</button></div>
+    <nav>
+      <a href="#/">Inicio</a>
+      <a href="#/encender">Encender una vela</a>
+      <a href="#/velas">Velas encendidas</a>
+      <a href="#/mis">Mis velas <small>${n || ''}</small></a>
+      <button id="como">Cómo funciona</button>
+    </nav>
+    <div class="end">
+      <p>Los deseos son privados: nadie más puede leerlos.</p>
+      ${DONACION_URL ? `<p>${MARCA} es gratis y sin anuncios. <a href="${DONACION_URL}" target="_blank" rel="noopener">Invítame a un café</a></p>` : `<p>${MARCA} es gratis y sin anuncios.</p>`}
+    </div>`;
+  drawer.classList.add('on'); scrim.classList.add('on'); drawer.setAttribute('aria-hidden', 'false');
+  $('#cerrar').onclick = cerrarTodo;
+  drawer.querySelectorAll('nav a').forEach(a => a.onclick = cerrarTodo);
+  $('#como').onclick = () => { cerrarTodo(); setTimeout(comoFunciona, 250); };
+}
+function abrirHoja(html, onOpen) {
+  $('#sheetBody').innerHTML = html; sheet.classList.add('on'); scrim.classList.add('on'); sheet.setAttribute('aria-hidden', 'false');
+  onOpen && onOpen($('#sheetBody'));
+}
+function cerrarTodo() {
+  drawer.classList.remove('on'); sheet.classList.remove('on'); scrim.classList.remove('on');
+  drawer.setAttribute('aria-hidden', 'true'); sheet.setAttribute('aria-hidden', 'true');
+  document.activeElement?.blur?.();
+}
+scrim.onclick = cerrarTodo;
+/* deslizar la hoja hacia abajo para cerrarla */
+(() => { let y0 = null; const g = sheet.querySelector('.grab');
+  g.addEventListener('pointerdown', e => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
+  g.addEventListener('pointermove', e => { if (y0 != null) sheet.style.translate = `0 ${Math.max(0, e.clientY - y0)}px`; });
+  g.addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 > 80) cerrarTodo(); sheet.style.translate = ''; y0 = null; });
+})();
+function comoFunciona() {
+  abrirHoja(`<h2>Cómo funciona</h2>
+    <div class="opts">
+      <div class="opt"><b>1</b><div><b>Enciendes una vela</b><span>Eliges la vela, escribes tu deseo y la enciendes. Sin registro.</span></div></div>
+      <div class="opt"><b>2</b><div><b>Tu deseo es solo tuyo</b><span>Nadie más puede leerlo, ni siquiera quien gestiona ${MARCA}.</span></div></div>
+      <div class="opt"><b>3</b><div><b>Si quieres, la compartes</b><span>Otras personas pueden acompañarla encendiendo una velita a su lado.</span></div></div>
+    </div>
+    <button class="btn" id="ok">Entendido</button>`, b => $('#ok', b).onclick = cerrarTodo);
 }
 
 /* =========================================================
-   RUTAS:  #/  ·  #/encender  ·  #/v/slug  ·  #/mis
+   PANTALLAS
    ========================================================= */
+const bar = (left = 'brand', center = '') => `<header class="bar">
+  ${left === 'brand' ? `<a class="brand" href="#/">${MARCA}</a>` : `<button class="icon" id="atras" aria-label="Volver">${ICON.back}</button><div>${center}</div>`}
+  <button class="icon" id="menu" aria-label="Abrir menú">${ICON.menu}</button></header>`;
+const dots = n => `<div class="dots">${[1, 2, 3].map(i => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>`;
+function pintar(html, { fade = false } = {}) {
+  cerrarTodo();
+  ui.innerHTML = html;
+  $('#menu', ui)?.addEventListener('click', abrirMenu);
+  scene3d.fade(fade);
+  encuadrar();
+}
+
 let timer = null;
 function route() {
   clearInterval(timer);
   const h = location.hash.replace(/^#/, '') || '/';
   const m = h.match(/^\/v\/([a-z0-9]{6,12})(?:\?k=([a-f0-9]{16,64}))?/);
-  window.scrollTo(0, 0);
-  if (m) {
-    if (m[2]) { guardarMia(m[1], m[2]); history.replaceState(null, '', '#/v/' + m[1]); }
-    return paginaVela(m[1]);
-  }
-  if (h.startsWith('/encender')) return encender();
+  if (m) { if (m[2]) { guardarMia(m[1], m[2]); history.replaceState(null, '', '#/v/' + m[1]); } return paginaVela(m[1], h.includes('?compartir')); }
+  if (h.startsWith('/encender')) return paso1();
+  if (h.startsWith('/velas')) return explorar();
   if (h.startsWith('/mis')) return mis();
   return portada();
 }
 addEventListener('hashchange', route);
 
 /* ---------- PORTADA ---------- */
-let orden = 'ahora', filtro = null;
 function portada() {
-  const w = Math.min(560, innerWidth);
-  app.innerHTML = `<div class="view">
-    <header class="top">
-      <a class="brand" href="#/">${MARCA}</a>
-      <div class="top-right"><span class="live"><i></i><span id="hoy">…</span></span></div>
-    </header>
-    <section class="hero" aria-hidden="true">
-      <div class="glow" style="top:120px;width:480px;height:320px"></div>
-      <div class="hero-field">${campo(26, w, 280, { seed: 11 })}</div>
-    </section>
-    <section class="stack g16" style="padding-top:16px">
-      <h1>Enciende una vela.<br><em>Pide un deseo.</em></h1>
-      <p class="lead">Tu deseo es solo tuyo. Si quieres, comparte tu vela y deja que otros la acompañen.</p>
-      <a class="btn" href="#/encender" style="margin-top:8px">Enciende tu vela</a>
-      <p class="note">Sin registro · menos de 30 segundos</p>
-      ${misVelas().length ? `<a class="link" href="#/mis" style="align-self:center">Mis velas (${misVelas().length})</a>` : ''}
-    </section>
-    <section class="stack g16" style="padding-top:48px">
-      <h2>Velas encendidas</h2>
-      <div class="tabs noscroll" role="tablist">
-        ${[['ahora', 'Acompañándose ahora'], ['mas', 'Más acompañadas'], ['recientes', 'Recientes']].map(([k, t]) => `<button class="chip" role="tab" aria-pressed="${orden === k}" data-orden="${k}">${t}</button>`).join('')}
+  scene3d.set('portada');
+  pintar(`<div class="view" style="display:contents">
+    ${bar()}
+    <main class="screen">
+      <div class="head"><h1>Enciende una vela.<br><em>Pide un deseo.</em></h1></div>
+      <div class="space"></div>
+      <div class="foot">
+        <p class="count" id="hoy">&nbsp;</p>
+        <a class="btn" href="#/encender">Enciende tu vela</a>
       </div>
-      <div class="chips">
-        <button class="chip" aria-pressed="${!filtro}" data-filtro="">Todas</button>
-        ${Object.entries(MOTIVOS).map(([k, t]) => `<button class="chip" aria-pressed="${filtro === k}" data-filtro="${k}">${t}</button>`).join('')}
-      </div>
-      <div class="stack g8" id="lista"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-    </section>
-    ${pie()}
-  </div>`;
-  app.querySelectorAll('[data-orden]').forEach(b => b.onclick = () => { orden = b.dataset.orden; portada(); });
-  app.querySelectorAll('[data-filtro]').forEach(b => b.onclick = () => { filtro = b.dataset.filtro || null; portada(); });
-  cargarLista(); cargarContador();
-  timer = setInterval(() => { cargarLista(true); cargarContador(); }, 20000);
-}
-async function cargarContador() {
-  try { const c = await rpc('contador'); $('#hoy') && ($('#hoy').textContent = `${num(c.hoy)} encendidas hoy`); }
-  catch { $('#hoy') && ($('#hoy').textContent = 'en directo'); }
-}
-async function cargarLista(silencio) {
-  const el = $('#lista'); if (!el) return;
-  let rows;
-  try { rows = await rpc('explorar', { p_orden: orden, p_motivo: filtro, p_limite: 20 }); }
-  catch { if (!silencio) el.innerHTML = '<p class="empty">No se han podido cargar las velas. Prueba en un momento.</p>'; return; }
-  if (!rows.length) { el.innerHTML = `<p class="empty">Aún no hay velas públicas aquí. <a href="#/encender">Enciende la primera.</a></p>`; return; }
-  const ya = apoyadas();
-  el.innerHTML = rows.map(v => `
-    <article class="card">
-      <div class="mini">${vela(v.tipo, .9)}</div>
-      <a class="who" href="#/v/${v.slug}">
-        <span class="ded">${esc(v.dedicatoria || MOTIVOS[v.motivo])}</span>
-        <span class="meta">${v.motivo === 'memoria' ? `${num(v.apoyos)} personas lo recuerdan` : `${num(v.apoyos)} acompañan`} · ${MOTIVOS[v.motivo]}</span>
-      </a>
-      <button class="accomp ${ya.includes(v.slug) ? 'done' : ''}" data-slug="${v.slug}" ${ya.includes(v.slug) ? 'disabled' : ''}>${ya.includes(v.slug) ? 'Acompañada' : 'Acompañar'}</button>
-    </article>`).join('');
-  el.querySelectorAll('.accomp:not(.done)').forEach(b => b.onclick = async () => {
-    b.disabled = true;
-    try {
-      const n = await rpc('acompanar', { p_slug: b.dataset.slug });
-      marcarApoyada(b.dataset.slug); b.classList.add('done'); b.textContent = 'Acompañada'; vib(20);
-      const meta = b.parentElement.querySelector('.meta'); meta.textContent = meta.textContent.replace(/^[\d.]+/, num(n));
-    } catch { b.disabled = false; toast('No se ha podido. Prueba de nuevo.'); }
-  });
-}
-function pie() {
-  return `<footer>
-    ${DONACION_URL ? `<p>${MARCA} es gratis y sin anuncios. Si te ha gustado, <a href="${DONACION_URL}" target="_blank" rel="noopener">puedes invitarme a un café</a>.</p>` : `<p>${MARCA} es gratis y sin anuncios.</p>`}
-    <p>Los deseos son privados: nadie más puede leerlos.</p>
-  </footer>`;
+    </main></div>`);
+  const cargar = async () => { try { const c = await rpc('contador'); $('#hoy') && ($('#hoy').innerHTML = c.total ? `<b>${num(c.total)}</b> velas encendidas` : 'Tu deseo es solo tuyo'); } catch { $('#hoy') && ($('#hoy').textContent = 'Tu deseo es solo tuyo'); } };
+  cargar(); timer = setInterval(cargar, 30000);
 }
 
-/* ---------- ENCENDER (3 pasos) ---------- */
+/* ---------- ENCENDER: 1. vela · 2. deseo · 3. encender ---------- */
 const nueva = { tipo: 'blanca', motivo: 'deseo', deseo: '' };
-function encender(paso = 1) {
-  if (paso === 1) return paso1();
-  if (paso === 2) return paso2();
-  return paso3();
-}
-function cabeceraPaso(n, volver) {
-  return `<header class="top">${volver}<span class="steps">Paso ${n} de 3</span><span style="width:40px"></span></header>`;
-}
 function paso1() {
-  app.innerHTML = `<div class="view stack g16">
-    ${cabeceraPaso(1, back('#/'))}
-    <h1 style="font-size:40px">Elige tu vela</h1>
-    <div class="stage">
-      <div class="glow" style="bottom:0;width:320px;height:320px"></div>
-      <div id="preview" style="position:relative">${vela(nueva.tipo, 2.6)}</div>
-    </div>
-    <div class="center stack g8">
-      <span class="serif" style="font-size:24px" id="tnom">${TIPOS[nueva.tipo].nombre}</span>
-      <span class="note" id="ttrad">${TIPOS[nueva.tipo].trad}</span>
-    </div>
-    <div class="types noscroll" role="radiogroup" aria-label="Tipo de vela">
-      ${Object.entries(TIPOS).map(([k, t]) => `<button class="type" role="radio" aria-pressed="${nueva.tipo === k}" aria-checked="${nueva.tipo === k}" aria-label="${t.nombre}" data-tipo="${k}">${vela(k, 1.05, { lit: false })}</button>`).join('')}
-    </div>
-    <div class="stack g8" style="padding-top:8px">
-      <span class="note" style="text-align:left">¿Por qué la enciendes? (opcional)</span>
-      <div class="chips">${Object.entries(MOTIVOS).map(([k, t]) => `<button class="chip" aria-pressed="${nueva.motivo === k}" data-motivo="${k}">${t}</button>`).join('')}</div>
-    </div>
-    <button class="btn" id="sig" style="margin:16px 0 32px">Siguiente</button>
-  </div>`;
-  app.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => {
-    nueva.tipo = b.dataset.tipo;
-    if (nueva.tipo === 'vaso' && nueva.motivo === 'deseo') nueva.motivo = 'memoria';
-    paso1();
-  });
-  app.querySelectorAll('[data-motivo]').forEach(b => b.onclick = () => { nueva.motivo = b.dataset.motivo; app.querySelectorAll('[data-motivo]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-  $('#sig').onclick = () => encender(2);
+  scene3d.setTipo(nueva.tipo, false);
+  const i = TIPOS.findIndex(t => t[0] === nueva.tipo);
+  pintar(`${bar('back', dots(1))}
+    <main class="screen view">
+      <div class="head"><h1>Elige tu vela</h1></div>
+      <div class="space"></div>
+      <div class="foot">
+        <div class="picker">
+          <button class="icon" id="ant" aria-label="Vela anterior">${ICON.prev}</button>
+          <div><div class="name" id="tn">${TIPOS[i][1]}</div><div class="desc" id="td">${TIPOS[i][2]}</div></div>
+          <button class="icon" id="sig" aria-label="Vela siguiente">${ICON.next}</button>
+        </div>
+        <div class="pips">${TIPOS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
+        <button class="btn" id="ok">Continuar</button>
+      </div>
+    </main>`);
+  const mover = d => {
+    const k = (TIPOS.findIndex(t => t[0] === nueva.tipo) + d + TIPOS.length) % TIPOS.length;
+    nueva.tipo = TIPOS[k][0]; if (nueva.tipo === 'vaso' && nueva.motivo === 'deseo') nueva.motivo = 'memoria';
+    scene3d.setTipo(nueva.tipo, false);
+    $('#tn').textContent = TIPOS[k][1]; $('#td').textContent = TIPOS[k][2];
+    ui.querySelectorAll('.pips i').forEach((p, j) => p.classList.toggle('on', j === k)); vib(8);
+  };
+  $('#ant').onclick = () => mover(-1); $('#sig').onclick = () => mover(1);
+  $('#atras').onclick = () => location.hash = '#/';
+  $('#ok').onclick = paso2;
+  // deslizar sobre la vela también cambia de tipo
+  let sx = null; const gl = $('#gl');
+  gl.onpointerdown = e => sx = e.clientX;
+  gl.onpointerup = e => { if (sx != null && Math.abs(e.clientX - sx) > 60 && location.hash.startsWith('#/encender') && $('#ant')) mover(e.clientX < sx ? 1 : -1); sx = null; };
 }
 function paso2() {
-  const ph = { deseo: 'Deseo que…', alguien: 'Por…', memoria: 'Te recuerdo porque…', gracias: 'Doy gracias por…', oracion: 'Te pido…' }[nueva.motivo];
-  app.innerHTML = `<div class="view stack g24">
-    ${cabeceraPaso(2, `<button class="back" id="atras" aria-label="Volver"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>`)}
-    <h1 style="font-size:40px">Escribe tu deseo</h1>
-    <div class="stack g8">
-      <label class="sr" for="deseo">Tu deseo</label>
-      <textarea id="deseo" class="wish" maxlength="280" placeholder="${ph}">${esc(nueva.deseo)}</textarea>
-      <div class="row"><span class="lock">${lockIcon}Solo tú podrás leerlo</span><span id="cnt">${nueva.deseo.length} / 280</span></div>
-    </div>
-    <div class="stack g8" style="padding-bottom:32px">
-      <button class="btn" id="sig" ${nueva.deseo.trim() ? '' : 'disabled'}>Ir a encenderla</button>
-      <p class="note">Ni siquiera quien gestiona ${MARCA} puede leer tu deseo.</p>
-    </div>
-  </div>`;
+  pintar(`${bar('back', dots(2))}
+    <main class="screen view">
+      <div class="head"><h1>Escribe tu deseo</h1></div>
+      <div class="wishbox">
+        <label class="sr" for="deseo">Tu deseo</label>
+        <textarea id="deseo" class="wish" maxlength="280" placeholder="Deseo que…">${esc(nueva.deseo)}</textarea>
+        <div class="meta"><span class="lock">${ICON.lock}Solo tú podrás leerlo</span><span id="cnt">${nueva.deseo.length}/280</span></div>
+      </div>
+      <div class="foot" style="padding-top:16px">
+        <label class="motivo">Motivo
+          <select id="mot">${Object.entries(MOTIVOS).map(([k, t]) => `<option value="${k}" ${nueva.motivo === k ? 'selected' : ''}>${t}</option>`).join('')}</select>
+        </label>
+        <button class="btn" id="ok" ${nueva.deseo.trim() ? '' : 'disabled'}>Continuar</button>
+      </div>
+    </main>`, { fade: true });
   const ta = $('#deseo');
-  ta.oninput = () => { nueva.deseo = ta.value.slice(0, 280); $('#cnt').textContent = `${nueva.deseo.length} / 280`; $('#sig').disabled = !nueva.deseo.trim(); };
-  $('#atras').onclick = () => encender(1);
-  $('#sig').onclick = () => encender(3);
-  setTimeout(() => ta.focus(), 300);
+  ta.oninput = () => { nueva.deseo = ta.value.slice(0, 280); $('#cnt').textContent = `${nueva.deseo.length}/280`; $('#ok').disabled = !nueva.deseo.trim(); };
+  $('#mot').onchange = e => nueva.motivo = e.target.value;
+  $('#atras').onclick = paso1;
+  $('#ok').onclick = paso3;
+  setTimeout(() => ta.focus({ preventScroll: true }), 350);
 }
 function paso3() {
-  app.innerHTML = `<div class="view stack g16" style="min-height:100dvh">
-    ${cabeceraPaso(3, `<button class="back" id="atras" aria-label="Volver"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>`)}
-    <div class="center stack g8">
-      <h1 style="font-size:40px" id="tit">Enciende tu vela</h1>
-      <p class="lead" id="sub">Mantén pulsado sobre la mecha</p>
-    </div>
-    <div style="position:relative;flex:1;display:flex;align-items:center;justify-content:center">
-      <div class="glow" id="halo" style="top:0;width:440px;height:440px;opacity:0;transition:opacity 1s"></div>
-      <button class="hold" id="hold" aria-label="Mantén pulsado para encender la vela">
-        <svg class="ring" id="ring" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="none" stroke="var(--line)" stroke-width="2"/><circle class="p" cx="48" cy="48" r="44" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round" stroke-dasharray="277" stroke-dashoffset="277" transform="rotate(-90 48 48)"/></svg>
-        <div id="cv">${vela(nueva.tipo, 3.2, { lit: false })}</div>
-      </button>
-    </div>
-    <p class="note" id="estado" style="min-height:24px;padding-bottom:32px">Mantén el dedo 1 segundo</p>
-  </div>`;
-  const hold = $('#hold'), ring = $('#ring');
-  // coloca el aro alrededor de la mecha
-  requestAnimationFrame(() => {
-    const wick = hold.querySelector('.wick');
-    if (wick) { const hb = hold.getBoundingClientRect(), wb = wick.getBoundingClientRect(); ring.style.top = (wb.top - hb.top - 48) + 'px'; }
-  });
-  let t = null, hecho = false;
-  const start = e => { if (hecho) return; e.preventDefault(); hold.classList.add('holding'); t = setTimeout(prender, 1000); };
-  const stop = () => { if (hecho) return; clearTimeout(t); hold.classList.remove('holding'); };
+  scene3d.setTipo(nueva.tipo, false);
+  pintar(`${bar('back', dots(3))}
+    <main class="screen view">
+      <div class="head"><h1 id="tit">Enciéndela</h1><p class="sub" id="sub">Mantén pulsado un segundo</p></div>
+      <div class="space"></div>
+      <div class="foot">
+        <button class="hold" id="hold" aria-label="Mantén pulsado para encender la vela">
+          <svg class="ring" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="48" fill="none" stroke="var(--line)" stroke-width="2"/><circle class="p" cx="52" cy="52" r="48" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linecap="round" stroke-dasharray="302" stroke-dashoffset="302" transform="rotate(-90 52 52)"/></svg>
+          ${ICON.flame}
+        </button>
+        <p class="note" id="est">&nbsp;</p>
+      </div>
+    </main>`);
+  const hold = $('#hold'); let t = null, hecho = false;
+  const start = e => { if (hecho) return; e.preventDefault(); hold.classList.add('on'); vib(10); t = setTimeout(prender, 1000); };
+  const stop = () => { if (hecho) return; clearTimeout(t); hold.classList.remove('on'); };
   hold.addEventListener('pointerdown', start);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hold.addEventListener(ev, stop));
   hold.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) start(e); });
   hold.addEventListener('keyup', stop);
-  $('#atras').onclick = () => encender(2);
+  $('#atras').onclick = paso2;
   async function prender() {
-    hecho = true; vib(30);
-    ring.style.display = 'none';
-    $('#cv').querySelector('.candle').classList.remove('unlit');
-    $('#cv').querySelector('.flame').classList.add('pop');
-    $('#halo').style.opacity = 1;
-    $('#tit').textContent = 'Tu vela está encendida';
-    $('#sub').textContent = 'Guardando tu deseo…';
-    $('#estado').textContent = '';
+    hecho = true; vib(30); scene3d.ignite(0);
+    hold.style.visibility = 'hidden';
+    $('#tit').textContent = 'Tu vela está encendida'; $('#sub').textContent = 'Guardando tu deseo…';
     try {
       const r = await rpc('encender_vela', { p_tipo: nueva.tipo, p_motivo: nueva.motivo, p_deseo: nueva.deseo.trim() });
-      guardarMia(r.slug, r.token);
-      nueva.deseo = '';
+      guardarMia(r.slug, r.token); nueva.deseo = '';
       $('#sub').textContent = 'Arderá mientras tú quieras.';
-      setTimeout(() => { location.hash = '#/v/' + r.slug + '?compartir'; }, 1400);
+      setTimeout(() => location.hash = '#/v/' + r.slug + '?compartir', 1800);
     } catch {
-      hecho = false; $('#sub').textContent = 'No se ha podido guardar. Revisa la conexión y vuelve a intentarlo.';
-      ring.style.display = ''; hold.classList.remove('holding');
+      hecho = false; hold.style.visibility = ''; hold.classList.remove('on');
+      $('#sub').textContent = 'No se ha podido guardar. Inténtalo de nuevo.';
     }
   }
 }
 
 /* ---------- PÁGINA DE UNA VELA ---------- */
-async function paginaVela(slug) {
-  app.innerHTML = `<div class="view"><header class="top">${back('#/')}<span></span></header><div class="skel" style="height:340px"></div></div>`;
-  const token = tokenDe(slug);
-  let v = null;
-  try { v = token ? await rpc('mi_vela', { p_slug: slug, p_token: token }) : await rpc('ver_vela', { p_slug: slug }); }
-  catch { v = undefined; }
-  if (v === undefined) { app.innerHTML = `<div class="view stack g24">${'<header class="top">' + back('#/') + '</header>'}<p class="empty">No se ha podido cargar la vela. Prueba en un momento.</p></div>`; return; }
-  if (!v) {
-    app.innerHTML = `<div class="view stack g24"><header class="top">${back('#/')}<span></span></header>
-      <div class="center stack g16" style="padding-top:64px">${vela('blanca', 2, { lit: false })}<h2>Esta vela no está a la vista</h2><p class="lead">Puede que sea privada o que ya no exista.</p><a class="btn" href="#/encender">Enciende la tuya</a></div></div>`;
+const textoApoyos = (v, dueno) => !v.apoyos ? (dueno ? 'Compártela para que otros la acompañen' : 'Sé la primera persona en acompañarla') : v.motivo === 'memoria'
+  ? `<b>${num(v.apoyos)}</b> ${v.apoyos === 1 ? 'persona lo recuerda' : 'personas lo recuerdan'} contigo`
+  : `<b>${num(v.apoyos)}</b> ${v.apoyos === 1 ? 'persona acompaña' : 'personas acompañan'} esta vela`;
+const semilla = slug => [...slug].reduce((a, c) => a + c.charCodeAt(0), 0);
+
+async function paginaVela(slug, recien) {
+  pintar(`${bar()}<main class="screen"><div class="head"></div><div class="space"></div><div class="foot"><div class="skel"></div></div></main>`);
+  const token = tokenDe(slug); let v;
+  try { v = token ? await rpc('mi_vela', { p_slug: slug, p_token: token }) : await rpc('ver_vela', { p_slug: slug }); } catch { v = undefined; }
+  if (v === undefined || !v) {
+    scene3d.setTipo('blanca', false);
+    pintar(`${bar()}<main class="screen view"><div class="head"><h1>${v === undefined ? 'No se ha podido cargar' : 'Esta vela no está a la vista'}</h1><p class="sub">${v === undefined ? 'Prueba en un momento.' : 'Puede que sea privada o que ya no exista.'}</p></div><div class="space"></div><div class="foot"><a class="btn" href="#/encender">Enciende la tuya</a></div></main>`);
     return;
   }
-  return token ? vistaDueno(v, token) : vistaVisitante(v);
+  scene3d.set('altar', { tipo: v.tipo, n: v.apoyos, seed: semilla(v.slug) });
+  return token ? vistaDueno(v, token, recien) : vistaVisitante(v);
 }
-
-function altar(v, extra = 0) {
-  const w = Math.min(560, innerWidth), n = Math.min(60, v.apoyos + extra);
-  return `<section class="altar" aria-hidden="true">
-    <div class="glow" style="top:40px;width:420px;height:340px"></div>
-    ${campo(n, w, 340, { seed: [...v.slug].reduce((a, c) => a + c.charCodeAt(0), 0) * 97, evitarCentro: true, tipos: ['blanca', 'blanca', 'vaso', 'blanca'] })}
-    <div style="position:absolute;left:50%;bottom:40px;translate:-50% 0;z-index:999">${vela(v.tipo, 2.4)}</div>
-  </section>`;
-}
-const textoApoyos = v => v.motivo === 'memoria' ? `personas ${v.apoyos === 1 ? 'lo recuerda' : 'lo recuerdan'} contigo` : `${v.apoyos === 1 ? 'persona acompaña' : 'personas acompañan'} esta vela`;
 
 function vistaVisitante(v) {
   const ya = apoyadas().includes(v.slug);
-  const quien = v.autor ? `La vela de ${esc(v.autor)}` : 'Una vela';
-  app.innerHTML = `<div class="view stack g16">
-    <header class="top"><a class="brand" href="#/">${MARCA}</a><button class="link" id="denunciar">Denunciar</button></header>
-    <p class="kicker">${quien} · ${MOTIVOS[v.motivo]}</p>
-    <h1 class="center" style="font-size:36px;line-height:1.1">${esc(v.dedicatoria || 'Acompaña esta vela')}</h1>
-    ${altar(v)}
-    <p class="count" id="cnt"><b>${num(v.apoyos)}</b> ${textoApoyos(v)}</p>
-    <section class="stack g16" id="zona" style="padding:8px 0 16px">
-      ${ya ? despuesDeApoyar(v) : `
-        <label class="lab" for="msj">Deja un mensaje${v.autor ? ' para ' + esc(v.autor) : ''} (opcional)</label>
-        <textarea id="msj" class="field" maxlength="200" placeholder="Solo lo leerá quien encendió la vela"></textarea>
-        <input id="nom" class="field" maxlength="40" placeholder="Tu nombre o alias (opcional)" aria-label="Tu nombre o alias">
-        <button class="btn" id="apoyar">Velo por ti · Acompañar</button>`}
-    </section>
-    ${pie()}
-  </div>`;
+  pintar(`${bar()}
+    <main class="screen view">
+      <div class="head"><p class="kicker">${v.autor ? 'La vela de ' + esc(v.autor) : MOTIVOS[v.motivo]}</p><h1>${esc(v.dedicatoria || 'Acompaña esta vela')}</h1></div>
+      <div class="space"></div>
+      <div class="foot" id="pie">
+        <p class="count" id="cnt">${textoApoyos(v)}</p>
+        ${ya ? pieApoyado() : `<button class="btn" id="velo">Velo por ti</button>`}
+        <button class="link" id="denunciar" style="padding:0;font-size:12px;color:var(--muted)">Denunciar</button>
+      </div>
+    </main>`);
+  const enlazar = () => {
+    $('#velo') && ($('#velo').onclick = () => abrirHoja(`
+      <h2>Enciende una velita a su lado</h2>
+      <textarea id="msj" class="field" maxlength="200" placeholder="Un mensaje${v.autor ? ' para ' + esc(v.autor) : ''} (opcional). Solo lo leerá quien encendió la vela."></textarea>
+      <input id="nom" class="field" maxlength="40" placeholder="Tu nombre (opcional)" aria-label="Tu nombre">
+      <button class="btn" id="ok">Encender mi velita</button>`, b => $('#ok', b).onclick = apoyar));
+    $('#compartir') && ($('#compartir').onclick = () => hojaCompartirVisitante(v));
+  };
+  async function apoyar() {
+    const b = $('#ok'); b.disabled = true; b.textContent = 'Encendiendo…';
+    try {
+      const n = await rpc('acompanar', { p_slug: v.slug, p_autor: $('#nom').value, p_mensaje: $('#msj').value });
+      cerrarTodo(); marcarApoyada(v.slug); vib(30); v.apoyos = n;
+      scene3d.addOne(Math.random());
+      $('#cnt').innerHTML = textoApoyos(v);
+      $('#velo').outerHTML = pieApoyado(); enlazar();
+    } catch { b.disabled = false; b.textContent = 'Encender mi velita'; toast('No se ha podido. Prueba de nuevo.'); }
+  }
   $('#denunciar').onclick = async () => {
     if (!confirm('¿Quieres denunciar esta vela por contenido ofensivo?')) return;
     try { await rpc('denunciar', { p_slug: v.slug }); toast('Gracias. La revisaremos.'); } catch { toast('No se ha podido enviar.'); }
   };
-  const b = $('#apoyar');
-  if (b) b.onclick = async () => {
-    b.disabled = true; b.textContent = 'Encendiendo tu velita…';
-    try {
-      const n = await rpc('acompanar', { p_slug: v.slug, p_autor: $('#nom').value, p_mensaje: $('#msj').value });
-      marcarApoyada(v.slug); vib(30);
-      v.apoyos = n;
-      const w = Math.min(560, innerWidth);
-      const alt = app.querySelector('.altar');
-      alt.insertAdjacentHTML('beforeend', `<div class="pop" style="position:absolute;left:${w / 2 + 64}px;bottom:44px;z-index:1000">${vela('blanca', 1)}</div>`);
-      $('#cnt').innerHTML = `<b>${num(n)}</b> ${textoApoyos(v)}`;
-      $('#zona').innerHTML = despuesDeApoyar(v);
-      enlazarCompartir(v, false);
-    } catch { b.disabled = false; b.textContent = 'Velo por ti · Acompañar'; toast('No se ha podido. Prueba de nuevo.'); }
-  };
-  if (ya) enlazarCompartir(v, false);
+  enlazar();
 }
-function despuesDeApoyar(v) {
-  return `<div class="private center"><span class="serif" style="font-size:24px">Tu velita ya está encendida a su lado</span><span class="hint">Si has dejado un mensaje, solo lo leerá quien encendió la vela.</span></div>
-    <a class="btn" href="#/encender">¿Y tú? Enciende la tuya</a>
-    <button class="btn ghost" id="story">Compartir esta vela</button>`;
-}
-
-function vistaDueno(v, token) {
-  const recien = location.hash.includes('?compartir');
-  app.innerHTML = `<div class="view stack g16">
-    <header class="top">${back('#/')}<a class="link" href="#/mis">Mis velas</a></header>
-    <p class="kicker">Tu vela · ${MOTIVOS[v.motivo]}</p>
-    <h1 class="center" style="font-size:36px;line-height:1.1">${esc(v.dedicatoria || (recien ? 'Tu vela está encendida' : TIPOS[v.tipo]?.nombre || 'Tu vela'))}</h1>
-    ${altar(v)}
-    <p class="count"><b>${num(v.apoyos)}</b> ${textoApoyos(v)}</p>
-    <section class="private"><span class="row"><span class="lock">${lockIcon}Tu deseo · solo lo ves tú</span></span><p class="wishtxt">${esc(v.deseo)}</p></section>
-
-    <section class="stack g16" style="padding-top:16px">
-      <h2 style="font-size:28px">${recien ? '¿Quieres compartirla?' : 'Visibilidad'}</h2>
-      <div class="stack g8" role="radiogroup" aria-label="Visibilidad de la vela">
-        ${[['privada', 'Solo para mí', 'Nadie más la verá.'], ['enlace', 'Con enlace', 'Quien tenga el enlace podrá verla y acompañarla.'], ['publica', 'Pública', 'Además aparecerá en «Velas encendidas».']]
-          .map(([k, t, d]) => `<button class="opt" role="radio" aria-checked="${v.visibilidad === k}" data-vis="${k}"><span class="dot"></span><span><b>${t}</b><span>${d}</span></span></button>`).join('')}
-      </div>
-      <div class="stack g8" id="extras" ${v.visibilidad === 'privada' ? 'hidden' : ''}>
-        <label class="lab" for="ded">Dedicatoria visible (opcional)</label>
-        <input id="ded" class="field serif" maxlength="80" placeholder="Por mi abuela" value="${esc(v.dedicatoria || '')}">
-        <input id="aut" class="field" maxlength="40" placeholder="Tu nombre o alias (opcional)" aria-label="Tu nombre o alias" value="${esc(v.autor || '')}">
-        <p class="hint">Es lo único que verán los demás. Evita apellidos o datos de otras personas sin su permiso.</p>
-      </div>
-      <button class="btn" id="guardar">Guardar</button>
-      <div class="share" id="comp" ${v.visibilidad === 'privada' ? 'hidden' : ''}>
-        <button class="btn ghost" id="copiar">Copiar enlace</button>
-        <button class="btn ghost" id="story">Imagen para stories</button>
-      </div>
-      <button class="btn ghost small" id="storyPriv" style="width:100%" ${v.visibilidad === 'privada' ? '' : 'hidden'}>Descargar imagen de mi vela</button>
-    </section>
-
-    ${v.mensajes?.length ? `<section class="stack g8" style="padding-top:24px"><h2 style="font-size:28px">Mensajes para ti</h2>
-      ${v.mensajes.map(m => `<div class="msg"><p>${esc(m.mensaje)}</p><small>${esc(m.autor || 'Alguien')} · ${new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>`).join('')}</section>` : ''}
-
-    <section class="private" style="margin-top:24px">
-      <span class="lab">Tu enlace privado</span>
-      <p class="hint" style="font-size:13px">Con él vuelves a tu vela desde cualquier móvil y lees tu deseo. Guárdalo: no hay contraseña.</p>
-      <button class="btn ghost small" id="privado" style="width:100%;margin-top:8px">Copiar enlace privado</button>
-    </section>
-    ${pie()}
-  </div>`;
-  let vis = v.visibilidad;
-  app.querySelectorAll('[data-vis]').forEach(b => b.onclick = () => {
-    vis = b.dataset.vis;
-    app.querySelectorAll('[data-vis]').forEach(x => x.setAttribute('aria-checked', x === b));
-    $('#extras').hidden = vis === 'privada';
+const pieApoyado = () => `<div class="row"><a class="btn" href="#/encender">Enciende la tuya</a><button class="btn ghost" id="compartir" style="flex:none;width:56px;padding:0" aria-label="Compartir">${ICON.share}</button></div>`;
+function hojaCompartirVisitante(v) {
+  abrirHoja(`<h2>Compartir esta vela</h2>
+    <button class="btn ghost" id="cp">Copiar enlace</button>
+    <button class="btn" id="st">Imagen para stories</button>`, b => {
+    $('#cp', b).onclick = () => copiar(urlVela(v.slug), 'Enlace copiado');
+    $('#st', b).onclick = () => compartirImagen(v, { dueno: false });
   });
-  $('#guardar').onclick = async () => {
-    const g = $('#guardar'); g.disabled = true; g.textContent = 'Guardando…';
-    try {
-      await rpc('actualizar_vela', { p_slug: v.slug, p_token: token, p_visibilidad: vis, p_dedicatoria: $('#ded').value, p_autor: $('#aut').value });
-      v.visibilidad = vis; v.dedicatoria = $('#ded').value.trim(); v.autor = $('#aut').value.trim();
-      if (v.dedicatoria && vis !== 'privada') app.querySelector('h1').textContent = v.dedicatoria;
-      $('#comp').hidden = vis === 'privada'; $('#storyPriv').hidden = vis !== 'privada';
-      toast(vis === 'privada' ? 'Guardada. Solo tú la ves.' : 'Guardada. Ya puedes compartirla.');
-    } catch { toast('No se ha podido guardar.'); }
-    g.disabled = false; g.textContent = 'Guardar';
-  };
-  $('#privado').onclick = () => copiar(`${urlVela(v.slug)}?k=${token}`, 'Enlace privado copiado. Guárdalo en un sitio seguro.');
-  $('#storyPriv').onclick = () => compartirImagen(v, true);
-  enlazarCompartir(v, true);
 }
 
-function enlazarCompartir(v, dueno) {
-  const c = $('#copiar'); if (c) c.onclick = () => copiar(urlVela(v.slug), 'Enlace copiado');
-  const s = $('#story'); if (s) s.onclick = () => compartirImagen(v, false, dueno);
+function vistaDueno(v, token, recien) {
+  const titulo = () => esc(v.dedicatoria || NOMBRE[v.tipo] || 'Tu vela');
+  pintar(`${bar()}
+    <main class="screen view">
+      <div class="head"><p class="kicker">Tu vela · ${MOTIVOS[v.motivo]}</p><h1 id="t">${titulo()}</h1></div>
+      <div class="space"></div>
+      <div class="foot">
+        <p class="count">${textoApoyos(v, true)}</p>
+        <div class="actions">
+          <button class="act" id="aDeseo">${ICON.wish}Mi deseo</button>
+          <button class="act" id="aComp">${ICON.share}Compartir</button>
+          <button class="act" id="aMsg">${ICON.msgs}<span>Mensajes${v.mensajes?.length ? ` <b>${v.mensajes.length}</b>` : ''}</span></button>
+        </div>
+      </div>
+    </main>`);
+  $('#aDeseo').onclick = () => abrirHoja(`<p class="kicker" style="text-align:left">Solo lo ves tú</p><p class="wishtxt">${esc(v.deseo)}</p>
+    <button class="btn ghost" id="priv">Copiar mi enlace privado</button><p class="hint">Con este enlace vuelves a tu vela desde cualquier móvil. Guárdalo: no hay contraseña.</p>`,
+    b => $('#priv', b).onclick = () => copiar(`${urlVela(v.slug)}?k=${token}`, 'Enlace privado copiado'));
+  $('#aMsg').onclick = () => abrirHoja(`<h2>Mensajes para ti</h2>${v.mensajes?.length
+    ? v.mensajes.map(m => `<div class="msg"><p>${esc(m.mensaje)}</p><small>${esc(m.autor || 'Alguien')} · ${new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>`).join('')
+    : `<p class="sub">Aún no hay mensajes. Cuando compartas tu vela, aquí leerás lo que te escriban.</p>`}`);
+  $('#aComp').onclick = () => hojaCompartirDueno(v, token, () => { $('#t').innerHTML = titulo(); });
+  if (recien) setTimeout(() => hojaCompartirDueno(v, token, () => { $('#t').innerHTML = titulo(); }, true), 900);
 }
-async function copiar(t, msg) {
-  try { await navigator.clipboard.writeText(t); toast(msg); }
-  catch { prompt('Copia este enlace:', t); }
+function hojaCompartirDueno(v, token, onSave, recien) {
+  let vis = v.visibilidad;
+  const opciones = [['privada', 'Solo para mí', 'Nadie más la verá'], ['enlace', 'Con enlace', 'Quien tenga el enlace podrá acompañarla'], ['publica', 'Pública', 'Además aparecerá en Velas encendidas']];
+  abrirHoja(`<h2>${recien ? '¿Quieres compartirla?' : 'Compartir'}</h2>
+    <div class="opts" role="radiogroup">${opciones.map(([k, t, d]) => `<button class="opt" role="radio" aria-checked="${vis === k}" data-v="${k}"><div><b>${t}</b><span>${d}</span></div></button>`).join('')}</div>
+    <div id="extra" class="opts" ${vis === 'privada' ? 'hidden' : ''}>
+      <input id="ded" class="field serif" maxlength="80" placeholder="Dedicatoria visible, p. ej. Por mi abuela" value="${esc(v.dedicatoria || '')}" aria-label="Dedicatoria">
+      <input id="aut" class="field" maxlength="40" placeholder="Tu nombre (opcional)" value="${esc(v.autor || '')}" aria-label="Tu nombre">
+      <p class="hint">Es lo único que verán los demás. Tu deseo sigue siendo privado.</p>
+    </div>
+    <button class="btn" id="ok">${vis === 'privada' ? 'Guardar' : 'Guardar y compartir'}</button>`, b => {
+    const sync = () => { $('#extra', b).hidden = vis === 'privada'; $('#ok', b).textContent = vis === 'privada' ? 'Guardar' : 'Guardar y compartir'; };
+    b.querySelectorAll('[data-v]').forEach(o => o.onclick = () => { vis = o.dataset.v; b.querySelectorAll('[data-v]').forEach(x => x.setAttribute('aria-checked', x === o)); sync(); });
+    $('#ok', b).onclick = async () => {
+      const ok = $('#ok', b); ok.disabled = true;
+      try {
+        await rpc('actualizar_vela', { p_slug: v.slug, p_token: token, p_visibilidad: vis, p_dedicatoria: $('#ded', b).value, p_autor: $('#aut', b).value });
+        v.visibilidad = vis; v.dedicatoria = vis === 'privada' ? v.dedicatoria : $('#ded', b).value.trim(); v.autor = $('#aut', b).value.trim();
+        onSave && onSave();
+        if (vis === 'privada') { cerrarTodo(); toast('Guardada. Solo tú la ves.'); return; }
+        abrirHoja(`<h2>Lista para compartir</h2>
+          <button class="btn ghost" id="cp">Copiar enlace</button>
+          <button class="btn" id="st">Imagen para stories</button>`, b2 => {
+          $('#cp', b2).onclick = () => copiar(urlVela(v.slug), 'Enlace copiado');
+          $('#st', b2).onclick = () => compartirImagen(v, { dueno: true });
+        });
+      } catch { ok.disabled = false; toast('No se ha podido guardar.'); }
+    };
+  });
+}
+
+/* ---------- VELAS ENCENDIDAS ---------- */
+let orden = 'ahora';
+function explorar() {
+  scene3d.fade(true);
+  pintar(`${bar()}
+    <main class="screen view">
+      <div class="head" style="text-align:left"><h1>Velas encendidas</h1></div>
+      <div class="tabs" role="tablist">${[['ahora', 'Ahora'], ['mas', 'Más acompañadas'], ['recientes', 'Recientes']].map(([k, t]) => `<button class="chip" role="tab" aria-pressed="${orden === k}" data-o="${k}">${t}</button>`).join('')}</div>
+      <div class="list" id="lista"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+    </main>`, { fade: true });
+  ui.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { orden = b.dataset.o; ui.querySelectorAll('[data-o]').forEach(x => x.setAttribute('aria-pressed', x === b)); cargar(); });
+  const mini = `<div class="mini">${ICON.flame}<i></i></div>`;
+  async function cargar() {
+    const el = $('#lista'); let rows;
+    try { rows = await rpc('explorar', { p_orden: orden, p_motivo: null, p_limite: 30 }); } catch { el.innerHTML = '<p class="empty">No se han podido cargar las velas.</p>'; return; }
+    if (!rows.length) { el.innerHTML = `<p class="empty">Aún no hay velas públicas.<br><a href="#/encender">Enciende la primera</a></p>`; return; }
+    const ya = apoyadas();
+    el.innerHTML = rows.map(v => `<article class="card">${mini}
+      <a class="who" href="#/v/${v.slug}"><span class="ded">${esc(v.dedicatoria || MOTIVOS[v.motivo])}</span><span class="m">${num(v.apoyos)} ${v.motivo === 'memoria' ? 'lo recuerdan' : 'acompañan'} · ${MOTIVOS[v.motivo]}</span></a>
+      <button class="acc ${ya.includes(v.slug) ? 'done' : ''}" data-s="${v.slug}" ${ya.includes(v.slug) ? 'disabled' : ''}>${ya.includes(v.slug) ? 'Acompañada' : 'Acompañar'}</button></article>`).join('');
+    el.querySelectorAll('.acc:not(.done)').forEach(b => b.onclick = async () => {
+      b.disabled = true;
+      try { const n = await rpc('acompanar', { p_slug: b.dataset.s }); marcarApoyada(b.dataset.s); b.classList.add('done'); b.textContent = 'Acompañada'; vib(20);
+        const m = b.parentElement.querySelector('.m'); m.textContent = m.textContent.replace(/^[\d.]+/, num(n)); }
+      catch { b.disabled = false; toast('No se ha podido.'); }
+    });
+  }
+  cargar(); timer = setInterval(cargar, 30000);
 }
 
 /* ---------- MIS VELAS ---------- */
 async function mis() {
   const l = misVelas();
-  app.innerHTML = `<div class="view stack g16"><header class="top">${back('#/')}<span></span></header>
-    <h1 style="font-size:40px">Mis velas</h1>
-    <p class="lead">Las velas que has encendido desde este navegador.</p>
-    <div class="stack g8" id="ml">${l.length ? l.map(() => '<div class="skel"></div>').join('') : '<p class="empty">Aún no has encendido ninguna. <a href="#/encender">Enciende tu vela.</a></p>'}</div>
-    ${pie()}</div>`;
+  pintar(`${bar()}
+    <main class="screen view">
+      <div class="head" style="text-align:left"><h1>Mis velas</h1><p class="sub">Las que has encendido en este móvil.</p></div>
+      <div class="list" id="ml">${l.length ? l.map(() => '<div class="skel"></div>').join('') : '<p class="empty">Aún no has encendido ninguna.<br><a href="#/encender">Enciende tu vela</a></p>'}</div>
+    </main>`, { fade: true });
   if (!l.length) return;
   const rows = await Promise.all(l.map(x => rpc('mi_vela', { p_slug: x.slug, p_token: x.token }).catch(() => null)));
-  $('#ml').innerHTML = rows.filter(Boolean).map(v => `<a class="card" href="#/v/${v.slug}" style="text-decoration:none">
-      <div class="mini">${vela(v.tipo, .9)}</div>
-      <span class="who"><span class="ded">${esc(v.dedicatoria || v.deseo.slice(0, 60) + (v.deseo.length > 60 ? '…' : ''))}</span>
-      <span class="meta">${num(v.apoyos)} acompañan · ${{ privada: 'Solo para mí', enlace: 'Con enlace', publica: 'Pública' }[v.visibilidad]}</span></span>
-    </a>`).join('') || '<p class="empty">No se han podido cargar tus velas.</p>';
+  $('#ml').innerHTML = rows.filter(Boolean).map(v => `<a class="card" href="#/v/${v.slug}"><div class="mini">${ICON.flame}<i></i></div>
+    <span class="who"><span class="ded">${esc(v.dedicatoria || v.deseo.slice(0, 60) + (v.deseo.length > 60 ? '…' : ''))}</span>
+    <span class="m">${num(v.apoyos)} acompañan · ${{ privada: 'Solo para mí', enlace: 'Con enlace', publica: 'Pública' }[v.visibilidad]}</span></span></a>`).join('') || '<p class="empty">No se han podido cargar tus velas.</p>';
 }
 
-/* ---------- IMAGEN PARA STORIES (1080×1920) ---------- */
-async function compartirImagen(v, privada, dueno = true) {
+/* ---------- IMAGEN PARA STORIES (1080×1920) con la vela 3D ---------- */
+async function compartirImagen(v, { dueno }) {
   await document.fonts.ready;
-  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d');
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  const g = x.createRadialGradient(W / 2, 1180, 0, W / 2, 1180, 620);
-  g.addColorStop(0, 'rgba(255,196,107,.38)'); g.addColorStop(1, 'rgba(255,196,107,0)');
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.fillStyle = '#1c1a17'; x.font = '72px "Instrument Serif"'; x.textAlign = 'left'; x.fillText(MARCA, 96, 180);
-  x.fillStyle = '#7a7269'; x.font = '500 34px Inter'; x.textAlign = 'right'; x.fillText(MOTIVOS[v.motivo], W - 96, 176);
-  // titular
-  const verbo = dueno ? 'He encendido una vela' : 'He acompañado esta vela';
-  const ded = privada ? '' : (v.dedicatoria || '');
-  x.textAlign = 'left'; x.fillStyle = '#1c1a17'; x.font = '112px "Instrument Serif"';
-  let y = 420;
-  const lineas = (txt, font, color, maxW) => {
-    x.font = font; x.fillStyle = color;
-    const words = txt.split(' '); let line = '';
-    for (const w of words) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > maxW && line) { x.fillText(line, 96, y); y += 120; line = w; } else line = t; }
-    if (line) { x.fillText(line, 96, y); y += 120; }
-  };
-  lineas(verbo, '112px "Instrument Serif"', '#1c1a17', W - 192);
-  if (ded) lineas(ded.toLowerCase().startsWith('por') ? ded : ded, 'italic 112px "Instrument Serif"', '#a8741a', W - 192);
-  // vela
-  const cx = W / 2, base = 1500;
-  x.fillStyle = '#f6f1e9'; x.strokeStyle = 'rgba(0,0,0,.08)'; x.lineWidth = 3;
-  const bw = 120, bh = 360;
-  x.beginPath(); x.roundRect(cx - bw / 2, base - bh, bw, bh, 14); x.fill(); x.stroke();
-  x.fillStyle = '#3b3128'; x.fillRect(cx - 4, base - bh - 26, 8, 26);
-  x.save(); x.translate(cx, base - bh - 26);
-  x.fillStyle = '#ffb347'; x.beginPath(); x.moveTo(0, -170); x.bezierCurveTo(40, -110, 64, -70, 64, -40); x.arc(0, -40, 64, 0, Math.PI); x.bezierCurveTo(-64, -70, -40, -110, 0, -170); x.fill();
-  x.fillStyle = '#fff1cf'; x.beginPath(); x.moveTo(0, -100); x.bezierCurveTo(16, -70, 30, -50, 30, -30); x.arc(0, -30, 30, 0, Math.PI); x.bezierCurveTo(-30, -50, -16, -70, 0, -100); x.fill();
-  x.restore();
-  // velitas a los lados
-  [[cx - 230, 0.5], [cx + 230, 0.6], [cx - 360, 0.38], [cx + 350, 0.42]].forEach(([px, s]) => {
-    const h = 360 * s, w = 46;
-    x.fillStyle = '#f6f1e9'; x.beginPath(); x.roundRect(px - w / 2, base - h, w, h, 8); x.fill(); x.stroke();
-    x.fillStyle = '#ffb347'; x.beginPath(); x.ellipse(px, base - h - 34, 16, 30, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#fff1cf'; x.beginPath(); x.ellipse(px, base - h - 26, 7, 14, 0, 0, Math.PI * 2); x.fill();
-  });
-  x.textAlign = 'center';
-  if (!privada) {
-    x.fillStyle = '#5f5850'; x.font = '40px Inter';
-    x.fillText(v.apoyos ? `${num(v.apoyos)} ${v.apoyos === 1 ? 'persona la acompaña' : 'personas la acompañan'}` : 'Acompáñala con tu vela', cx, 1640);
-    const url = urlVela(v.slug).replace(/^https?:\/\//, '');
-    x.font = '600 38px Inter'; const tw = x.measureText(url).width + 96;
-    x.fillStyle = '#1c1a17'; x.beginPath(); x.roundRect(cx - tw / 2, 1700, tw, 96, 48); x.fill();
-    x.fillStyle = '#fff'; x.fillText(url, cx, 1762);
-  } else {
-    x.fillStyle = '#5f5850'; x.font = '40px Inter'; x.fillText('Mi deseo es solo mío.', cx, 1680);
+  // la escena 3D tal como se ve ahora, recortada al centro
+  const gl = scene3d.snapshot();
+  if (gl) {
+    scene3d.render();
+    const sw = gl.width, sh = gl.height, ratio = W / 1250;
+    const cw = Math.min(sw, sh * ratio), ch = cw / ratio;
+    x.drawImage(gl, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 520, W, 1250);
   }
+  x.fillStyle = '#1c1a17'; x.font = '68px "Instrument Serif"'; x.textAlign = 'left'; x.fillText(MARCA, 96, 170);
+  x.fillStyle = '#7a7269'; x.font = '500 32px Inter'; x.textAlign = 'right'; x.fillText(MOTIVOS[v.motivo], W - 96, 166);
+  let y = 340; x.textAlign = 'left';
+  const lineas = (txt, font, color) => { x.font = font; x.fillStyle = color; let line = '';
+    for (const w of txt.split(' ')) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > W - 192 && line) { x.fillText(line, 96, y); y += 112; line = w; } else line = t; }
+    if (line) { x.fillText(line, 96, y); y += 112; } };
+  lineas(dueno ? 'He encendido una vela' : 'He acompañado esta vela', '104px "Instrument Serif"', '#1c1a17');
+  if (v.dedicatoria) lineas(v.dedicatoria, 'italic 104px "Instrument Serif"', '#a8741a');
+  x.textAlign = 'center';
+  x.fillStyle = '#5f5850'; x.font = '38px Inter';
+  x.fillText(v.apoyos ? `${num(v.apoyos)} ${v.apoyos === 1 ? 'persona la acompaña' : 'personas la acompañan'}` : 'Acompáñala con tu vela', W / 2, 1690);
+  const url = urlVela(v.slug).replace(/^https?:\/\//, '');
+  x.font = '600 36px Inter'; const tw = x.measureText(url).width + 96;
+  x.fillStyle = '#1c1a17'; x.beginPath(); x.roundRect(W / 2 - tw / 2, 1736, tw, 96, 48); x.fill();
+  x.fillStyle = '#fff'; x.fillText(url, W / 2, 1796);
   const blob = await new Promise(r => c.toBlob(r, 'image/png'));
   const file = new File([blob], 'mi-vela.png', { type: 'image/png' });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: MARCA, text: privada ? 'He encendido una vela.' : `Acompaña esta vela: ${urlVela(v.slug)}` });
-      return;
-    }
-  } catch (e) { if (e.name === 'AbortError') return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mi-vela.png'; a.click();
-  toast('Imagen descargada');
+  try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: MARCA, text: `Acompaña esta vela: ${urlVela(v.slug)}` }); return; } }
+  catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mi-vela.png'; a.click(); toast('Imagen descargada');
 }
 
 route();
