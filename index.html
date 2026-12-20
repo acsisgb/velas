@@ -40,6 +40,15 @@ a{color:inherit;text-decoration:none}
 .swipe{display:flex;flex-direction:column;align-items:center;gap:0;font-size:13px;color:var(--muted);pointer-events:none}
 .swipe svg{width:20px;height:20px;animation:nudge 1.6s var(--e-io) infinite}
 @keyframes nudge{50%{translate:0 -6px}}
+.tuto{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:15;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:16px;opacity:0;transition:opacity .4s var(--e-out)}
+.tuto.on{opacity:1}
+.tuto .hand{width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 8px 32px #1c1a1714;display:grid;place-items:center;color:var(--ink)}
+.tuto .hand svg{width:36px;height:36px}
+.tuto.v .hand{animation:swipeV 1.3s var(--e-io) infinite}
+.tuto.h .hand{animation:swipeH 1.4s var(--e-io) infinite}
+@keyframes swipeV{0%{translate:0 40px;opacity:0}20%{opacity:1}75%{translate:0 -56px;opacity:1}100%{translate:0 -56px;opacity:0}}
+@keyframes swipeH{0%,100%{translate:-48px 0}50%{translate:48px 0}}
+.tuto p{white-space:nowrap;font-size:15px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.88);padding:8px 16px;border-radius:99px}
 .pos{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* Capa de interfaz: ocupa exactamente la pantalla, sin scroll */
@@ -877,6 +886,21 @@ function explorar() {
   cargar(); timer = setInterval(cargar, 30000);
 }
 
+/* Mini tutorial de gestos: solo la primera vez, unos segundos, se quita al tocar */
+function tutorial() {
+  store.set('tuto', true);
+  const hand = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.9-2.6L4.2 15a1.5 1.5 0 0 1 2.4-1.8L9 15"/></svg>`;
+  const t = document.createElement('div'); t.className = 'tuto v';
+  t.innerHTML = `<div class="hand">${hand}</div><p>Desliza para ver otra vela</p>`;
+  document.body.append(t); requestAnimationFrame(() => t.classList.add('on'));
+  const pasos = [
+    setTimeout(() => { t.classList.remove('on'); }, 2800),
+    setTimeout(() => { t.className = 'tuto h'; t.querySelector('p').textContent = 'Arrastra a los lados para girarla'; requestAnimationFrame(() => t.classList.add('on')); }, 3200),
+    setTimeout(() => fin(), 5800)];
+  function fin() { pasos.forEach(clearTimeout); t.classList.remove('on'); setTimeout(() => t.remove(), 400); removeEventListener('pointerdown', fin); removeEventListener('hashchange', fin); }
+  addEventListener('pointerdown', fin); addEventListener('hashchange', fin);
+}
+
 /* ---------- DESCUBRIR: una vela tras otra, deslizando ---------- */
 async function descubrir() {
   scene3d.setTipo('blanca', true);
@@ -933,6 +957,7 @@ async function descubrir() {
     }, d ? 170 : 0);
   }
   ir(1);
+  if (!store.get('tuto', false)) setTimeout(() => location.hash.startsWith('#/descubrir') && tutorial(), 900);
 
   // deslizar arriba/abajo cambia de vela (izquierda/derecha sigue girando la peana)
   const gl = $('#gl'); let p0 = null;
