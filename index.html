@@ -206,6 +206,10 @@ textarea.field{height:96px;padding:16px;resize:none;line-height:1.4}
 .seg a[aria-current]{background:#fff;color:var(--ink);box-shadow:0 2px 8px #1c1a1714}
 .chip[aria-pressed="true"]{background:var(--ink);color:#fff;box-shadow:none}
 .card{display:flex;align-items:center;gap:16px;padding:16px;border-radius:18px;background:var(--surface)}
+.card.todos{background:#fbf5ea;box-shadow:inset 0 0 0 1px #a8741a33}
+.card.todos .mini i{background:#fff8ea}
+.grupo{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);padding:8px 4px 0}
+.grupo:not(:first-child){color:var(--muted);padding-top:16px}
 .card .who{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .card .ded{font-family:var(--serif);font-size:20px;line-height:1.2;overflow-wrap:break-word}
 .card .m{font-size:13px;color:var(--muted)}
@@ -683,8 +687,8 @@ function route() {
   const m = h.match(/^\/v\/([a-z0-9]{6,12})(?:\?k=([a-f0-9]{16,64}))?/);
   if (m) { if (m[2]) { guardarMia(m[1], m[2]); history.replaceState(null, '', '#/v/' + m[1]); } return paginaVela(m[1], h.includes('?compartir')); }
   if (h.startsWith('/encender')) return paso1();
-  if (h.startsWith('/velas/lista')) return explorar();
-  if (h.startsWith('/velas') || h.startsWith('/descubrir')) return descubrir();
+  if (h.startsWith('/velas/una') || h.startsWith('/descubrir')) return descubrir();
+  if (h.startsWith('/velas')) return explorar();
   if (h.startsWith('/mis')) return mis();
   return portada();
 }
@@ -1085,9 +1089,12 @@ function explorar() {
     try { rows = await rpc('explorar', { p_orden: orden, p_motivo: filtroMotivo || null, p_limite: 50 }); } catch { el.innerHTML = '<p class="empty">No se han podido cargar las velas.</p>'; return; }
     if (!rows.length) { el.innerHTML = filtroMotivo ? '<p class="empty">No hay velas con ese motivo.</p>' : `<p class="empty">Aún no hay velas públicas.<br><a href="#/encender">Enciende la primera</a></p>`; return; }
     const ya = apoyadas();
-    el.innerHTML = rows.map(v => `<article class="card">${mini}
-      <a class="who" href="#/v/${v.slug}"><span class="ded">${esc(v.dedicatoria || MOTIVOS[v.motivo])}</span><span class="m">${num(v.apoyos)} ${v.motivo === 'memoria' ? 'lo recuerdan' : 'acompañan'} · ${v.comunitaria ? 'Vela de todos' : MOTIVOS[v.motivo]}</span></a>
-      <button class="acc ${ya.includes(v.slug) ? 'done' : ''}" data-s="${v.slug}" ${ya.includes(v.slug) ? 'disabled' : ''}>${ya.includes(v.slug) ? 'Acompañada' : 'Acompañar'}</button></article>`).join('');
+    const tarjeta = v => `<article class="card ${v.comunitaria ? 'todos' : ''}">${mini}
+      <a class="who" href="#/v/${v.slug}"><span class="ded">${esc(v.dedicatoria || MOTIVOS[v.motivo])}</span><span class="m">${num(v.apoyos)} ${v.motivo === 'memoria' ? 'lo recuerdan' : 'acompañan'}${v.comunitaria ? '' : ' · ' + MOTIVOS[v.motivo]}</span></a>
+      <button class="acc ${ya.includes(v.slug) ? 'done' : ''}" data-s="${v.slug}" ${ya.includes(v.slug) ? 'disabled' : ''}>${ya.includes(v.slug) ? 'Acompañada' : 'Acompañar'}</button></article>`;
+    const todas = rows.filter(v => v.comunitaria), gente = rows.filter(v => !v.comunitaria);
+    el.innerHTML = (todas.length ? `<p class="grupo">Velas de todos</p>${todas.map(tarjeta).join('')}` : '')
+      + (gente.length ? `${todas.length ? '<p class="grupo">Encendidas por la gente</p>' : ''}${gente.map(tarjeta).join('')}` : '');
     el.querySelectorAll('.acc:not(.done)').forEach(b => b.onclick = async () => {
       b.disabled = true;
       try { const n = await rpc('acompanar', { p_slug: b.dataset.s }); marcarApoyada(b.dataset.s); b.classList.add('done'); b.textContent = 'Acompañada'; vib(20);
@@ -1128,13 +1135,13 @@ function tutorialHold(hold) {
   addEventListener('pointerdown', fin, true); addEventListener('hashchange', fin);
 }
 
-const enSwipe = () => /^#\/(velas|descubrir)\/?$/.test(location.hash);
+const enSwipe = () => /^#\/(velas\/una|descubrir)\/?$/.test(location.hash);
 /* Una sola sección «Acompañar» con dos modos: una a una (deslizando) o en lista con filtros.
    El orden y el motivo elegidos se comparten entre los dos modos. */
 let filtroMotivo = '';
 const modos = actual => `<div class="seg" role="tablist" aria-label="Modo de ver las velas">
-  <a href="#/velas" role="tab" ${actual === 'una' ? 'aria-current="page"' : ''}>${ICON.una}Una a una</a>
-  <a href="#/velas/lista" role="tab" ${actual === 'lista' ? 'aria-current="page"' : ''}>${ICON.lista}Lista</a></div>`;
+  <a href="#/velas" role="tab" ${actual === 'lista' ? 'aria-current="page"' : ''}>${ICON.lista}Lista</a>
+  <a href="#/velas/una" role="tab" ${actual === 'una' ? 'aria-current="page"' : ''}>${ICON.una}Una a una</a></div>`;
 const ORDENES = [['ahora', 'Ahora'], ['mas', 'Más acompañadas'], ['recientes', 'Recientes']];
 
 /* ---------- DESCUBRIR: una vela tras otra, deslizando ---------- */
@@ -1156,7 +1163,9 @@ async function descubrir() {
   }
   // primero las que aún no has acompañado
   const ya0 = apoyadas();
-  rows = [...rows.filter(v => !ya0.includes(v.slug)), ...rows.filter(v => ya0.includes(v.slug))];
+  // primero las velas de todos, luego las de la gente; las ya acompañadas, al final
+  const peso = v => (ya0.includes(v.slug) ? 2 : 0) + (v.comunitaria ? 0 : 1);
+  rows = rows.map((v, k) => [v, k]).sort((a, b) => peso(a[0]) - peso(b[0]) || a[1] - b[1]).map(x => x[0]);
   let i = -1, busy = false;
 
   function pintarVela(dir) {
