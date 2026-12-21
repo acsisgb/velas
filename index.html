@@ -706,7 +706,7 @@ function portada() {
         </div>
       </div>
     </main></div>`);
-  const cargar = async () => { try { const c = await rpc('contador'); $('#hoy') && ($('#hoy').innerHTML = c.total >= 50 ? `<b>${num(c.total)}</b> velas encendidas` : 'Tu deseo es solo tuyo'); } catch { $('#hoy') && ($('#hoy').textContent = 'Tu deseo es solo tuyo'); } };
+  const cargar = async () => { try { const c = await rpc('contador'); $('#hoy') && ($('#hoy').innerHTML = c.total ? `<b>${num(c.total)}</b> velas encendidas` : 'Tu deseo es solo tuyo'); } catch { $('#hoy') && ($('#hoy').textContent = 'Tu deseo es solo tuyo'); } };
   cargar(); timer = setInterval(cargar, 30000);
 }
 
