@@ -172,6 +172,8 @@ textarea.field{height:96px;padding:16px;resize:none;line-height:1.4}
 .opt span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .selbtn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .diafila{display:flex;gap:8px}.diafila .field{flex:1;min-width:0;height:48px}.diafila .btn{width:auto;height:48px;flex:none}
+.btn.danger{background:#b3261e;color:#fff}
+.link.danger{color:#b3261e}
 .fechabox{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border-radius:14px;background:#faf8f5}
 .fechabox div{display:flex;flex-direction:column;gap:4px}.fechabox b{font-size:16px}.fechabox span{font-size:13px;color:var(--muted)}
 .fechabox .link{padding:0}
@@ -257,6 +259,7 @@ const store = {
 };
 const misVelas = () => store.get('mias', []);
 const tokenDe = slug => (misVelas().find(v => v.slug === slug) || {}).token;
+const olvidarMia = slug => store.set('mias', misVelas().filter(v => v.slug !== slug));
 const guardarMia = (slug, token) => store.set('mias', [{ slug, token, t: Date.now() }, ...misVelas().filter(v => v.slug !== slug)].slice(0, 50));
 const apoyadas = () => store.get('apoyadas', []);
 const marcarApoyada = slug => store.set('apoyadas', [...new Set([slug, ...apoyadas()])].slice(0, 500));
@@ -497,6 +500,7 @@ const S = (() => {
     }
     if (first) { camera.position.copy(targetCam.pos); tmp.copy(targetCam.look); plinth.scale.set(plinthTarget, 1, plinthTarget); first = false; }
   }
+  function apagar() { candles.forEach(c => { c.lit = false; c.igniteT = 0; }); }
   function ignite(i = 0) { const c = candles[i]; if (c) { c.lit = true; c.igniteT = performance.now(); } }
   function addOne(seed) {
     const pos = ring(candles.length, 1).at(-1) || [1.1, 0, .3, seed];
@@ -565,9 +569,9 @@ const S = (() => {
   }
   resize(); set('portada'); loop();
 
-  return { set, setTipo, ignite, addOne, setFrame, fade: on => canvas.classList.toggle('fade', on), snapshot: () => canvas, render: () => renderer.render(scene, camera) };
+  return { set, setTipo, ignite, apagar, addOne, setFrame, fade: on => canvas.classList.toggle('fade', on), snapshot: () => canvas, render: () => renderer.render(scene, camera) };
 })();
-const scene3d = S || { set() {}, setTipo() {}, ignite() {}, addOne() {}, setFrame() {}, fade() {}, snapshot: () => null, render() {} };
+const scene3d = S || { set() {}, setTipo() {}, ignite() {}, apagar() {}, addOne() {}, setFrame() {}, fade() {}, snapshot: () => null, render() {} };
 
 /* Ajusta el encuadre 3D al hueco libre entre la cabecera y el pie de cada pantalla */
 function encuadrar() {
@@ -907,13 +911,15 @@ function vistaDueno(v, token, recien) {
   $('#aDeseo').onclick = () => abrirHoja(`<p class="kicker" style="text-align:left">${v.cumplido ? 'Se cumplió' : 'Solo lo ves tú'}</p><p class="wishtxt">${esc(v.deseo)}</p>
     ${bloqueFecha()}
     <button class="btn ghost" id="priv">Copiar mi enlace privado</button><p class="hint">Con este enlace vuelves a tu vela desde cualquier móvil. Guárdalo: no hay contraseña.</p>
-    ${deVela && !v.cumplido ? '<button class="link" id="yaCumplido">Mi deseo ya se ha cumplido</button>' : ''}`,
+    ${deVela && !v.cumplido ? '<button class="link" id="yaCumplido">Mi deseo ya se ha cumplido</button>' : ''}
+    <button class="link danger" id="borrar">Apagar y borrar mi vela</button>`,
     b => {
       $('#priv', b).onclick = () => copiar(`${urlVela(v.slug)}?k=${token}`, 'Enlace privado copiado');
       $('#cal', b) && ($('#cal', b).onclick = () => calendario(v, token));
       $('#cambiar', b) && ($('#cambiar', b).onclick = () => hojaFecha(v, token, '¿Para cuándo?'));
       $('#poner', b) && ($('#poner', b).onclick = () => hojaFecha(v, token, '¿Para cuándo es tu deseo?'));
       $('#yaCumplido', b) && ($('#yaCumplido', b).onclick = () => cumplir(v, token));
+      $('#borrar', b).onclick = () => hojaBorrar(v, token);
     });
   $('#aMsg').onclick = () => abrirHoja(`<h2>Mensajes para ti</h2>${v.mensajes?.length
     ? v.mensajes.map(m => `<div class="msg"><p>${esc(m.mensaje)}</p><small>${esc(m.autor || 'Alguien')} · ${new Date(m.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}</small></div>`).join('')
@@ -922,6 +928,29 @@ function vistaDueno(v, token, recien) {
   if (recien) setTimeout(() => hojaCompartirDueno(v, token, () => { $('#t').innerHTML = titulo(); }, true), 900);
   else if (llego(v)) setTimeout(() => hojaLlego(v, token), 900);
 }
+/* Apagar la vela: confirmación clara y borrado definitivo */
+function hojaBorrar(v, token) {
+  const n = v.apoyos || 0;
+  abrirHoja(`<h2>¿Apagar tu vela?</h2>
+    <p class="sub">Se borrará para siempre: tu deseo${n ? `, ${n === 1 ? 'la persona que la acompaña' : `las ${num(n)} personas que la acompañan`} y sus mensajes` : ''}. Nadie podrá volver a verla y no se puede deshacer.</p>
+    <button class="btn danger" id="si">Apagar y borrar</button>
+    <button class="btn ghost" id="no">Cancelar</button>`, b => {
+    $('#no', b).onclick = cerrarTodo;
+    $('#si', b).onclick = async () => {
+      const bt = $('#si', b); bt.disabled = true;
+      try {
+        const ok = await rpc('borrar_vela', { p_slug: v.slug, p_token: token });
+        olvidarMia(v.slug); cerrarTodo(); vib(20);
+        scene3d.apagar();
+        const hd = ui.querySelector('.head'), ft = ui.querySelector('.foot');
+        if (hd) hd.innerHTML = `<h1 class="in-up">${ok ? 'Tu vela se ha apagado' : 'Esta vela ya no existía'}</h1>`;
+        if (ft) { ft.style.transition = 'opacity .4s'; ft.style.opacity = 0; ft.style.pointerEvents = 'none'; }
+        setTimeout(() => location.hash = misVelas().length ? '#/mis' : '#/', 2200);
+      } catch { bt.disabled = false; toast('No se ha podido borrar. Prueba de nuevo.'); }
+    };
+  });
+}
+
 /* Ha llegado el día: ¿se cumplió? */
 function hojaLlego(v, token) {
   abrirHoja(`<p class="kicker" style="text-align:left">${diasHasta(v.fecha_deseo) === 0 ? 'Hoy es el día' : 'Llegó el día'}</p>
